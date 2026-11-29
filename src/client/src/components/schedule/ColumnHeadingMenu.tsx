@@ -59,24 +59,27 @@ export function ColumnHeadingMenu({ label, lines, anchor, onChoose, onClose }: C
   const onKeyDown = useMenuKeyboard(menuRef, onClose);
   const [pos, setPos] = useState<{ left: number; top: number }>({ left: 0, top: 0 });
 
-  // Under the heading, kept on the screen (a menu is portalled out so a scrolling grid can't clip it)
-  useLayoutEffect(() => {
+  // Under the heading, kept on the screen (a menu is portalled out so a scrolling grid can't clip it);
+  // it follows its heading when the grid scrolls or the window is resized, and closes if the heading is gone
+  const place = useCallback(() => {
+    if (!anchor.isConnected) { onClose(); return; }
     const a = anchor.getBoundingClientRect();
     const w = menuRef.current?.offsetWidth ?? 220;
     setPos({ left: Math.max(4, Math.min(a.left, window.innerWidth - w - 4)), top: a.bottom + 2 });
-  }, [anchor]);
+  }, [anchor, onClose]);
+  useLayoutEffect(place, [place]);
 
   useEffect(() => {
     const away = (e: Event) => { if (!menuRef.current?.contains(e.target as Node) && !anchor.contains(e.target as Node)) onClose(); };
     document.addEventListener('mousedown', away);
-    window.addEventListener('resize', onClose);
-    window.addEventListener('scroll', onClose, true);
+    window.addEventListener('resize', place);
+    window.addEventListener('scroll', place, true);
     return () => {
       document.removeEventListener('mousedown', away);
-      window.removeEventListener('resize', onClose);
-      window.removeEventListener('scroll', onClose, true);
+      window.removeEventListener('resize', place);
+      window.removeEventListener('scroll', place, true);
     };
-  }, [anchor, onClose]);
+  }, [anchor, onClose, place]);
 
   return createPortal(
     <div
