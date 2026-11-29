@@ -1780,6 +1780,14 @@ Manual: on a plan with two linked chains where the shorter one is dated later an
 - [ ] The task form has no **Work Hours** box and no **Effort Driven** checkbox.
 - [ ] Automated: `e2e/work-hours.spec.ts`, `taskWork.test.ts` (server), `workHoursFollowDurationAndPeople.test.ts`, `headingWork.test.ts` (client, also pins the form's numbers to the server's).
 
+## Column heading menu (Nov 2026)
+- [ ] Table and Gantt: every heading (except #) has a ▾ button that stays visible; Tab reaches it, Enter or Space opens the menu, Arrow keys move, Escape closes and puts the focus back.
+- [ ] Right-click a heading: the same menu (not the browser's).
+- [ ] Sort lines read for the column: Task Name "A to Z", Start "earliest to latest", Duration "smallest to largest"; the one in use says *now*; choosing one sorts.
+- [ ] Status, Priority, Assigned To: Filter by opens the filter bar with that box focused; Group by (Table only) groups. Other columns have neither line.
+- [ ] Fit width, Move left / right, Hide column work; Task Name has no Hide or Move left; Columns brings a hidden column back. The old hover move arrows are gone.
+- [ ] As team member and viewer: same menu, and nothing it does edits a task. Check light and dark.
+
 ## Linked tasks follow both ways (Nov 2026)
 - [ ] Plan with rows 5 → 6 → 7 linked (finish-to-start), row 6 starting a week after row 5 ends. Bring row 5's finish forward: rows 6 and 7 move up to the working day after it, keeping their length. The Undo message says "2 tasks moved earlier"; **Details** lists each with its old and new start.
 - [ ] Ctrl+Z (or Undo): rows 6 and 7 and row 5 all go back. Schedule History shows one line with the same details.

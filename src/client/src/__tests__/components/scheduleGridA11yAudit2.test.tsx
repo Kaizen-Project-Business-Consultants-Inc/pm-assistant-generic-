@@ -17,7 +17,7 @@ process.env.TZ = 'UTC';
 
 import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
 import { createRef } from 'react';
-import { render, cleanup, fireEvent, act, waitFor, within } from '@testing-library/react';
+import { render, cleanup, fireEvent, act, waitFor, within, screen } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { readFileSync } from 'fs';
 import path from 'path';
@@ -55,7 +55,7 @@ const grid = (c: HTMLElement) => c.querySelector('[role="treegrid"]') as HTMLEle
 beforeEach(() => { localStorage.clear(); });
 afterEach(() => { cleanup(); vi.restoreAllMocks(); localStorage.clear(); document.body.innerHTML = ''; });
 
-describe('H10: Table header — sort by keyboard, move arrows out of the way', () => {
+describe('H10: Table header — sort by keyboard, the heading menu for moving, filtering and hiding', () => {
   it('each sortable header holds a real sort button; aria-sort follows it', () => {
     const { container } = wrap(<Table onTaskUpdate={() => {}} />);
     const th = [...container.querySelectorAll('thead th')].find(h => h.querySelector('button:not([tabindex="-1"])')?.textContent === 'Task Name') as HTMLElement;
@@ -68,15 +68,49 @@ describe('H10: Table header — sort by keyboard, move arrows out of the way', (
     expect(th.getAttribute('aria-sort')).toBe('ascending');
   });
 
-  it('the move arrows are hidden from screen readers and Tab, and say which column they move', () => {
+  it('the heading menu: a real ▾ button opens a menu by keyboard or right-click; the hover move arrows are gone', () => {
     const { container } = wrap(<Table onTaskUpdate={() => {}} />);
     const th = [...container.querySelectorAll('thead th')].find(h => h.textContent?.includes('Task Name')) as HTMLElement;
-    const arrows = th.querySelectorAll('button[tabindex="-1"]');
-    expect(arrows.length).toBe(2);
-    for (const b of arrows) expect(b.closest('[aria-hidden="true"]')).not.toBeNull();
-    expect([...arrows].map(b => b.getAttribute('title'))).toEqual(['Move Task Name column left', 'Move Task Name column right']);
-    // the header's accessible name is just the column (role queries skip aria-hidden content)
-    expect(within(th).getAllByRole('button').map(b => b.textContent)).toEqual(['Task Name']);
+    expect(th.querySelectorAll('button[tabindex="-1"]').length).toBe(0); // the old move arrows
+    const more = within(th).getByRole('button', { name: 'Task Name column menu' });
+    expect(more.getAttribute('aria-haspopup')).toBe('menu');
+    expect(more.getAttribute('tabindex')).toBeNull(); // in the Tab order
+    fireEvent.click(more);
+    const menu = screen.getByRole('menu', { name: 'Task Name column' });
+    expect(within(menu).getAllByRole('menuitem').map(i => i.textContent)).toEqual(['Sort A to Z', 'Sort Z to A', 'Fit width', 'Move right']); // the name can't hide or move left
+    fireEvent.click(within(menu).getByRole('menuitem', { name: 'Sort Z to A' }));
+    expect(th.getAttribute('aria-sort')).toBe('descending');
+    expect(screen.queryByRole('menu')).toBeNull(); // closes after a choice
+    fireEvent.contextMenu(th); // right-click opens the same menu
+    expect(screen.getByRole('menu', { name: 'Task Name column' })).toBeTruthy();
+    fireEvent.keyDown(screen.getByRole('menu'), { key: 'Escape' });
+    expect(screen.queryByRole('menu')).toBeNull();
+    // from the keyboard: the focus goes onto the first line, and back onto the ▾ button on Escape
+    const more2 = within(th).getByRole('button', { name: 'Task Name column menu' });
+    more2.focus();
+    fireEvent.click(more2);
+    expect(document.activeElement?.getAttribute('role')).toBe('menuitem');
+    fireEvent.keyDown(document.activeElement as HTMLElement, { key: 'Escape' });
+    expect(screen.queryByRole('menu')).toBeNull();
+    expect(document.activeElement).toBe(more2);
+  });
+
+  it('the heading menu groups, filters and hides (Table); Filter hands the field to the toolbar', () => {
+    const onFilterColumn = vi.fn();
+    const { container } = wrap(<Table onTaskUpdate={() => {}} onFilterColumn={onFilterColumn} />);
+    const headOf = (name: string) => [...container.querySelectorAll('thead th')].find(h => h.textContent?.includes(name)) as HTMLElement;
+    fireEvent.click(within(headOf('Status')).getByRole('button', { name: 'Status column menu' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Filter by Status…' }));
+    expect(onFilterColumn).toHaveBeenCalledWith('status');
+    fireEvent.click(within(headOf('Status')).getByRole('button', { name: 'Status column menu' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Group by Status' }));
+    expect((container.ownerDocument.querySelector('select[aria-label="Group by"]') as HTMLSelectElement).value).toBe('status');
+    fireEvent.click(within(headOf('Status')).getByRole('button', { name: 'Status column menu' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Hide column' }));
+    expect(headOf('Status')).toBeUndefined();
+    // a column that is neither status, priority nor assignee has no Filter or Group line
+    fireEvent.click(within(headOf('Duration')).getByRole('button', { name: 'Duration column menu' }));
+    expect(screen.queryByRole('menuitem', { name: /Filter by|Group by/ })).toBeNull();
   });
 
   it('the last header is named "Actions" for screen readers', () => {
@@ -85,11 +119,16 @@ describe('H10: Table header — sort by keyboard, move arrows out of the way', (
     expect(ths[ths.length - 1].textContent).toBe('Actions');
   });
 
-  it('Gantt header: sort is a button too; the move arrows are aria-hidden and out of Tab', () => {
+  it('Gantt header: sort is a button too, and the heading menu sorts, moves and fits', () => {
     const { container } = wrap(<GanttChart tasks={TASKS} scheduleName="Plan" scheduleId="s-h10" onTaskUpdate={() => {}} onTaskClick={() => {}} />);
     const start = [...container.querySelectorAll('[role="columnheader"]')].find(h => h.textContent?.includes('Start')) as HTMLElement;
     expect(within(start).getByRole('button', { name: 'Start' }).tagName).toBe('BUTTON');
-    for (const b of start.querySelectorAll('button[tabindex="-1"]')) expect(b.closest('[aria-hidden="true"]')).not.toBeNull();
+    expect(start.querySelectorAll('button[tabindex="-1"]').length).toBe(0);
+    fireEvent.click(within(start).getByRole('button', { name: 'Start column menu' }));
+    const lines = within(screen.getByRole('menu', { name: 'Start column' })).getAllByRole('menuitem').map(i => i.textContent);
+    expect(lines).toEqual(expect.arrayContaining(['Sort earliest to latest', 'Sort latest to earliest', 'Fit width', 'Move left', 'Move right']));  // no Hide here: this plan has no saved column set
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Sort latest to earliest' }));
+    expect(start.getAttribute('aria-sort')).toBe('descending');
     const headers = [...container.querySelectorAll('[role="columnheader"]')];
     expect(headers[headers.length - 1].textContent).toBe('Actions');
   });

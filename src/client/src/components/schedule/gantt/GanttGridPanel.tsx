@@ -52,6 +52,8 @@ export interface GanttGridPanelProps {
   sortField: Filtering['sortField'];
   sortDirection: Filtering['sortDirection'];
   handleHeaderSort: Filtering['handleHeaderSort'];
+  setHeaderSort: Filtering['setHeaderSort'];
+  onFilterColumn?: (kind: import('../columnMenu').FilterKind) => void;
   rows: Filtering['rows'];
   taskById: ReadonlyMap<string, GanttTask>;
   // layout / virtualisation
@@ -129,7 +131,7 @@ export function GanttGridPanel({
   leftPanelRef, panelMode, tableWidth,
   orderedColumns, isColVisible, getColWidth, ganttColDrag, handleColResizeStart, autoFitGanttColumn,
   minRowWidth, ganttKeyToTableKey, moveColumn, columnState,
-  sortField, sortDirection, handleHeaderSort, rows, taskById,
+  sortField, sortDirection, handleHeaderSort, setHeaderSort, onFilterColumn, rows, taskById,
   shouldVirtualize, totalRowsHeight, visStart, visEnd, rowNumMap, inlineInsertIdx, inlineInsertIsBefore,
   inlineInsert, setInlineInsert, onInlineInsert, onInlineInsertBefore, onQuickAdd,
   activeTaskId, focusTaskId, highlightTaskIds, selectedIds, someSelected, allSelected, toggleSelectAll,
@@ -175,6 +177,8 @@ export function GanttGridPanel({
         hasOnTaskClick={!!onTaskClick}
         ganttColDrag={ganttColDrag}
         handleHeaderSort={handleHeaderSort}
+        setHeaderSort={setHeaderSort}
+        onFilterColumn={onFilterColumn}
         handleColResizeStart={handleColResizeStart}
         autoFitGanttColumn={autoFitGanttColumn}
         toggleSelectAll={toggleSelectAll}

@@ -109,6 +109,7 @@ export function GanttChart({
   focusTaskId,
   highlightTaskIds,
   workCalendar,
+  onFilterColumn,
   allTasks,
   onBulkLink,
   onGroupTasks,
@@ -203,6 +204,8 @@ export function GanttChart({
   highlightTaskIds?: Set<string>;
   /** Project calendar, so Duration counts working days */
   workCalendar?: WorkCalendar | null;
+  /** A column heading's "Filter by …": show the toolbar filter for that field */
+  onFilterColumn?: (kind: import('./columnMenu').FilterKind) => void;
 }) {
   const criticalSet = useMemo(() => new Set(criticalPathTaskIds || []), [criticalPathTaskIds]);
   const baselineMap = useMemo(() => {
@@ -450,6 +453,7 @@ export function GanttChart({
     sortDirection,
     setSortDirection,
     handleHeaderSort,
+    setHeaderSort,
     baseRows,
     rows,
   } = useTaskFiltering({ tasks, allTasks, collapsedIds, workCalendar, resourceNameOf: resourceNameMap, slackOf: slackByTask, extraCtx });
@@ -1229,6 +1233,8 @@ export function GanttChart({
           sortField={sortField}
           sortDirection={sortDirection}
           handleHeaderSort={handleHeaderSort}
+          setHeaderSort={setHeaderSort}
+          onFilterColumn={onFilterColumn}
           rows={rows}
           taskById={taskById}
           shouldVirtualize={shouldVirtualize}

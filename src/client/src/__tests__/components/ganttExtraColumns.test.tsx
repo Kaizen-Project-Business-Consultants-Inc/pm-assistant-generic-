@@ -97,7 +97,7 @@ function Harness({ state, userRole }: { state: ColumnState; userRole: string }) 
       <GanttLeftPanelHeader
         orderedColumns={cols.orderedColumns} isColVisible={cols.isColVisible} getColWidth={cols.getColWidth}
         sortField={null} sortDirection={null} allSelected={false} hasOnBulkUpdate={false} hasOnTaskClick={false}
-        ganttColDrag={cols.ganttColDrag} handleHeaderSort={noop} handleColResizeStart={noop} autoFitGanttColumn={noop}
+        ganttColDrag={cols.ganttColDrag} handleHeaderSort={noop} setHeaderSort={noop} handleColResizeStart={noop} autoFitGanttColumn={noop}
         toggleSelectAll={noop} minRowWidth={cols.minRowWidth} ganttKeyToTableKey={cols.ganttKeyToTableKey} moveColumn={noop}
         columnState={state}
       />

@@ -1,6 +1,9 @@
 # Recent changes and open items (rolling log — newest first)
 
 
+## 2026-11-28 — Column heading menu (Group 4, change 1)
+- Shared `ColumnHeadingMenu.tsx` + pure `columnMenu.ts`: a ▾ button (always visible) or right-click on every Table / Gantt heading opens Sort, Filter by (status, priority, assignee → toolbar), Group by (Table), Fit width, Move left/right, Hide column. Replaces the hover move arrows. Per-viewer view only; no server change.
+
 ## 2026-11-28 — Linked tasks follow both ways (Group 3)
 - planReflow `followBothWays` / `pushOnly` / `wasDates`; ASAP tasks without actual dates follow their predecessors earlier or later; completed / actual-dated / constrained tasks stay and come back in `RecomputeResult.held` (reason in plain words, only when what their predecessors ask for changed). Callers: moveSuccessorsAfter, predecessor edit, bulk links, bulk edit with predecessor, Mjuzi set_dependency; whole-plan re-flows unchanged (push later only). History summary + notes (utils/movedWords.ts); client UndoToast "Details" (utils/followMessage.ts); a Start/End-only edit or bar drag that moved others undoes through History. Tests: followBothWays, followSuccessors, e2e/linked-follow.spec.ts. The old "gap is kept / never earlier (audit H1)" test was rewritten on purpose.
 

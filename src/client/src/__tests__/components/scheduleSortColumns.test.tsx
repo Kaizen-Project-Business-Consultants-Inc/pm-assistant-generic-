@@ -227,7 +227,7 @@ describe('Gantt header: Succ, Resource and Notes are sortable headers', () => {
       <GanttLeftPanelHeader
         orderedColumns={GANTT_COLUMNS} isColVisible={() => true} getColWidth={c => c.defaultWidth}
         sortField={null} sortDirection={null} allSelected={false} hasOnBulkUpdate={false} hasOnTaskClick={false}
-        ganttColDrag={drag} handleHeaderSort={handleHeaderSort} handleColResizeStart={() => {}} autoFitGanttColumn={() => {}}
+        ganttColDrag={drag} handleHeaderSort={handleHeaderSort} setHeaderSort={() => {}} handleColResizeStart={() => {}} autoFitGanttColumn={() => {}}
         toggleSelectAll={() => {}} minRowWidth={1000} ganttKeyToTableKey={GANTT_TO_TABLE_KEY} moveColumn={() => {}}
       />,
     );
@@ -239,7 +239,7 @@ describe('Gantt header: Succ, Resource and Notes are sortable headers', () => {
       expect(h.getAttribute('aria-sort'), label).toBe('none');
     }
     const succ = headers.find(x => x.textContent?.includes('Succ'))!;
-    // the sort control is a real button (the hover-only move arrows are out of the Tab order)
+    // the sort control is a real button (the heading menu button is a real button in the Tab order too)
     const btn = succ.querySelector('button:not([tabindex="-1"])') as HTMLElement;
     expect(btn.textContent).toBe('Succ');
     btn.click();

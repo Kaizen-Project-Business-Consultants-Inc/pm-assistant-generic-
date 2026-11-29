@@ -29,7 +29,7 @@ import { GridKeyboardHelp, TABLE_GRID_HELP_ID, TABLE_GRID_CELLS, gridCellId } fr
 import {
   barColors, priorityColors, priorityOptions,
   formatDate,
-  type TableViewProps, type GroupByField, type EditableField,
+  type TableViewProps, type GroupByField, type SortDir, type EditableField,
   type CpmTaskData, type BaselineTaskVariance,
 } from './table/types';
 import { isCalendarOverdue } from '../../utils/dateUtils';
@@ -51,7 +51,7 @@ import { rowAfterRemoval, refocusGrid } from './shared/gridFocus';
 import { useIndentTasks, IndentNotice } from './shared/hooks/useIndentTasks';
 import { menuTargetIds, indentAvailability } from './shared/indentPlan';
 
-export function TableView({ tasks, allTasks, scheduleName, onBulkLink, onGroupTasks, scheduleId, onTaskClick, onTaskSelect, activeTaskId, onTaskUpdate, onTaskReorder, onQuickAdd, columnState, cpmData, baselineData, scheduleStartDate, onBulkUpdate, onMoveTasks, onBulkDelete, onInsertAfter, onInsertBefore, onInlineInsert, canUndo, canRedo, undoDescription, redoDescription, onUndo, onRedo, onDuplicateTasks, taskRiskMap, reviewFlagMap, overbookedNotes, focusTaskId, highlightTaskIds, workCalendar }: TableViewProps) {
+export function TableView({ tasks, allTasks, scheduleName, onBulkLink, onGroupTasks, scheduleId, onTaskClick, onTaskSelect, activeTaskId, onTaskUpdate, onTaskReorder, onQuickAdd, columnState, cpmData, baselineData, scheduleStartDate, onBulkUpdate, onMoveTasks, onBulkDelete, onInsertAfter, onInsertBefore, onInlineInsert, canUndo, canRedo, undoDescription, redoDescription, onUndo, onRedo, onDuplicateTasks, taskRiskMap, reviewFlagMap, overbookedNotes, focusTaskId, highlightTaskIds, workCalendar, onFilterColumn }: TableViewProps) {
   const doneOnly = useDoneOnly();
   const { visibleKeys, visibleColumns, colWidths, setColWidths, moveColumn } = columnState;
   const queryClient = useQueryClient();
@@ -1387,6 +1387,9 @@ export function TableView({ tasks, allTasks, scheduleName, onBulkLink, onGroupTa
     setNotesPopup(null);
   }, []);
 
+  // The heading menu's Sort lines
+  const setSort = useCallback((field: ColumnKey, dir: SortDir) => { setSortField(field); setSortDir(dir); }, [setSortField, setSortDir]);
+
   // Group-by change handler
   const handleGroupByChange = useCallback((value: GroupByField) => {
     setGroupBy(value);
@@ -1484,6 +1487,10 @@ export function TableView({ tasks, allTasks, scheduleName, onBulkLink, onGroupTa
               sortField={sortField}
               sortDir={sortDir}
               onToggleSort={toggleSort}
+              onSetSort={setSort}
+              onGroupBy={handleGroupByChange}
+              onFilterColumn={onFilterColumn}
+              onHideColumn={columnState.toggleColumn}
               colWidths={colWidths}
               colDrag={colDrag}
               moveColumn={moveColumn}

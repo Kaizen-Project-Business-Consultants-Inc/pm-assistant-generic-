@@ -1,8 +1,10 @@
 import React from 'react';
-import { ArrowUpDown, ArrowUp, ArrowDown, ArrowLeft, ArrowRight } from 'lucide-react';
+import { ArrowUpDown, ArrowUp, ArrowDown } from 'lucide-react';
 import type { ColumnState } from '../../../hooks/useColumnState';
 import { type GanttColDef, HEADER_H } from './types';
 import { ganttSortFieldFor } from '../sortValues';
+import { ColumnHeadingMenu, ColumnMenuButton, headingContextMenu, useHeadingMenu } from '../ColumnHeadingMenu';
+import { columnMenuLines, GANTT_FILTER_KIND, type ColumnMenuAction, type FilterKind } from '../columnMenu';
 
 interface ColDragHook {
   dragColKey: string | null;
@@ -25,6 +27,10 @@ interface GanttLeftPanelHeaderProps {
   hasOnTaskClick: boolean;
   ganttColDrag: ColDragHook;
   handleHeaderSort: (colKey: string) => void;
+  /** Sort by this column in this direction (the heading menu) */
+  setHeaderSort: (colKey: string, dir: 'asc' | 'desc') => void;
+  /** Open the toolbar filter for this column's field */
+  onFilterColumn?: (kind: FilterKind) => void;
   handleColResizeStart: (e: React.MouseEvent, colKey: string, currentWidth: number) => void;
   autoFitGanttColumn: (colKey: string) => void;
   toggleSelectAll: () => void;
@@ -45,6 +51,8 @@ export const GanttLeftPanelHeader = React.memo(function GanttLeftPanelHeader({
   hasOnTaskClick,
   ganttColDrag,
   handleHeaderSort,
+  setHeaderSort,
+  onFilterColumn,
   handleColResizeStart,
   autoFitGanttColumn,
   toggleSelectAll,
@@ -53,6 +61,21 @@ export const GanttLeftPanelHeader = React.memo(function GanttLeftPanelHeader({
   moveColumn,
   columnState,
 }: GanttLeftPanelHeaderProps) {
+  const menu = useHeadingMenu();
+  const moveBy = (colKey: string, dir: 'left' | 'right') => {
+    const tableKey = ganttKeyToTableKey[colKey];
+    if (columnState && tableKey) columnState.moveColumn(tableKey as any, dir);
+    else moveColumn(colKey, dir);
+  };
+  const choose = (col: GanttColDef, action: ColumnMenuAction) => {
+    if (action === 'sort-asc') setHeaderSort(col.key, 'asc');
+    else if (action === 'sort-desc') setHeaderSort(col.key, 'desc');
+    else if (action === 'filter') { const k = GANTT_FILTER_KIND[col.key]; if (k) onFilterColumn?.(k); }
+    else if (action === 'fit') autoFitGanttColumn(col.key);
+    else if (action === 'move-left') moveBy(col.key, 'left');
+    else if (action === 'move-right') moveBy(col.key, 'right');
+    else if (action === 'hide') { const tableKey = ganttKeyToTableKey[col.key]; if (tableKey) columnState?.toggleColumn(tableKey as any); }
+  };
   return (
     <div
       role="row"
@@ -76,6 +99,8 @@ export const GanttLeftPanelHeader = React.memo(function GanttLeftPanelHeader({
         // eslint-disable-next-line no-restricted-syntax -- small: the Gantt's column list (16 built in), once per header cell
         const reorderIdx = visibleCols.findIndex(c => c.key === col.key);
         const colIsDraggable = ganttColDrag.isDraggable(col.key);
+        // every heading with a name has the menu, except # (the select-all box or nothing to choose) and the open-task column
+        const hasMenu = !!col.label && col.key !== 'rowNum';
         return (
           <div
             key={col.key}
@@ -86,7 +111,8 @@ export const GanttLeftPanelHeader = React.memo(function GanttLeftPanelHeader({
             onDragOver={(e) => ganttColDrag.handleDragOver(e, col.key)}
             onDrop={(e) => ganttColDrag.handleDrop(e, col.key)}
             onDragEnd={ganttColDrag.handleDragEnd}
-            className={`shrink-0 px-1 text-center relative select-none group/gh ${col.key === 'rowNum' && hasOnBulkUpdate ? '!text-left !pl-2' : ''} ${col.key === 'name' ? 'px-2 text-left' : ''} ${isSortable ? 'cursor-pointer hover:bg-gray-100 dark:hover:bg-gray-600' : ''} ${colIsDraggable ? 'cursor-grab active:cursor-grabbing' : ''} ${ganttColDrag.dragColKey === col.key ? 'opacity-40' : ''} ${ganttColDrag.overColKey === col.key && ganttColDrag.dragColKey !== col.key ? 'ring-2 ring-inset ring-primary-400' : ''}`}
+            onContextMenu={hasMenu ? (e) => headingContextMenu(e, col.key, menu.toggle) : undefined}
+            className={`shrink-0 px-1 text-center relative select-none ${col.key === 'rowNum' && hasOnBulkUpdate ? '!text-left !pl-2' : ''} ${col.key === 'name' ? 'px-2 text-left' : ''} ${isSortable ? 'cursor-pointer hover:bg-gray-100 dark:hover:bg-gray-600' : ''} ${colIsDraggable ? 'cursor-grab active:cursor-grabbing' : ''} ${ganttColDrag.dragColKey === col.key ? 'opacity-40' : ''} ${ganttColDrag.overColKey === col.key && ganttColDrag.dragColKey !== col.key ? 'ring-2 ring-inset ring-primary-400' : ''}`}
             style={{ width: w }}
           >
             {col.key === 'rowNum' && hasOnBulkUpdate ? (
@@ -100,42 +126,6 @@ export const GanttLeftPanelHeader = React.memo(function GanttLeftPanelHeader({
               />
             ) : (
               <div className="flex items-center gap-0.5 justify-center whitespace-nowrap overflow-visible">
-                {/* Move arrows -- mouse shortcuts shown on hover, as an overlay. Kept out of the header's
-                    name and the Tab order; the keyboard way is the Columns menu (audit 2 H10). */}
-                {canReorder && (
-                  <span aria-hidden="true" className="absolute -top-0.5 left-1/2 -translate-x-1/2 flex items-center gap-0 opacity-0 group-hover/gh:opacity-100 transition-opacity z-20 bg-gray-100 dark:bg-gray-600 rounded shadow-sm px-0.5 py-0.5">
-                    <button
-                      type="button"
-                      tabIndex={-1}
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        const tableKey = ganttKeyToTableKey[col.key];
-                        if (columnState && tableKey) columnState.moveColumn(tableKey as any, 'left');
-                        else moveColumn(col.key, 'left');
-                      }}
-                      disabled={reorderIdx <= 0}
-                      className="p-0.5 rounded hover:bg-gray-300 dark:hover:bg-gray-500 disabled:opacity-20"
-                      title={`Move ${col.label} column left`}
-                    >
-                      <ArrowLeft className="w-3 h-3" />
-                    </button>
-                    <button
-                      type="button"
-                      tabIndex={-1}
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        const tableKey = ganttKeyToTableKey[col.key];
-                        if (columnState && tableKey) columnState.moveColumn(tableKey as any, 'right');
-                        else moveColumn(col.key, 'right');
-                      }}
-                      disabled={reorderIdx >= visibleCols.length - 1}
-                      className="p-0.5 rounded hover:bg-gray-300 dark:hover:bg-gray-500 disabled:opacity-20"
-                      title={`Move ${col.label} column right`}
-                    >
-                      <ArrowRight className="w-3 h-3" />
-                    </button>
-                  </span>
-                )}
                 {/* Column label -- a button that sorts (Tab reaches it; Enter / Space sort) */}
                 {isSortable ? (
                   <button
@@ -153,7 +143,30 @@ export const GanttLeftPanelHeader = React.memo(function GanttLeftPanelHeader({
                 ) : (
                   <span className="flex items-center gap-0.5">{col.label || <span className="sr-only">Actions</span>}</span>
                 )}
+                {hasMenu && (
+                  <ColumnMenuButton label={col.label} expanded={menu.open?.key === col.key} onOpen={(cell) => menu.toggle(col.key, cell)} />
+                )}
               </div>
+            )}
+            {hasMenu && menu.open?.key === col.key && (
+              <ColumnHeadingMenu
+                label={col.label}
+                anchor={menu.open.anchor}
+                onClose={menu.close}
+                onChoose={(action) => choose(col, action)}
+                lines={columnMenuLines({
+                  label: col.label,
+                  view: 'gantt',
+                  sortField: sortFieldForCol,
+                  sortDir: isActiveSortCol ? sortDirection : null,
+                  filterKind: onFilterColumn ? (GANTT_FILTER_KIND[col.key] ?? null) : null,
+                  canGroup: false, // grouping is the Table's
+                  canFit: !!col.resizable,
+                  canMoveLeft: canReorder && reorderIdx > 0,
+                  canMoveRight: canReorder && reorderIdx < visibleCols.length - 1,
+                  canHide: canReorder && !!columnState && !!ganttKeyToTableKey[col.key],
+                })}
+              />
             )}
             {col.resizable && (
               <div

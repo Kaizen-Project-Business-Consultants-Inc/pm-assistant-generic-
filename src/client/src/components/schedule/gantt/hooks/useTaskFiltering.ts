@@ -137,6 +137,14 @@ export function useTaskFiltering({
     }
   }, [sortField]);
 
+  /** Sort by this column in this direction (the heading menu's Sort lines) */
+  const setHeaderSort = useCallback((colKey: string, dir: 'asc' | 'desc') => {
+    const field = ganttSortFieldFor(colKey);
+    if (!field) return;
+    setSortField(field);
+    setSortDirection(dir);
+  }, []);
+
   const baseRows = useMemo(() => buildFlatRows(tasks, collapsedIds), [tasks, collapsedIds]);
 
   // Build a set of task IDs that have descendants matching (for keeping parents visible)
@@ -274,6 +282,7 @@ export function useTaskFiltering({
     sortDirection,
     setSortDirection,
     handleHeaderSort,
+    setHeaderSort,
     baseRows,
     rows,
   };

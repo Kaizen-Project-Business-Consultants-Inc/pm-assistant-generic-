@@ -144,6 +144,11 @@ export function ScheduleGantt({ schedule, viewMode, projectId, openImportOnLoad,
   const [filterPriority, setFilterPriority] = useState<string>('');
   const [filterAssignee, setFilterAssignee] = useState<string>('');
   const [showFilters, setShowFilters] = useState(false);
+  /** A column heading's "Filter by …": open the filter bar and put the focus on that field's box */
+  const filterByColumn = useCallback((kind: 'status' | 'priority' | 'assignee') => {
+    setShowFilters(true);
+    window.setTimeout(() => document.querySelector<HTMLElement>(`select[aria-label="Filter by ${kind}"]`)?.focus(), 0);
+  }, []);
 
   // Only the project's Manager/Owner (or admin/PMO) edits the schedule — by PROJECT role
   const { user } = useAuthStore();
@@ -795,6 +800,7 @@ export function ScheduleGantt({ schedule, viewMode, projectId, openImportOnLoad,
       )}
       {viewMode === 'gantt' && (
         <GanttChart
+          onFilterColumn={filterByColumn}
           tasks={filteredTasks}
           allTasks={tasks}
           onBulkLink={canEdit ? handleBulkLink : undefined}
@@ -882,6 +888,7 @@ export function ScheduleGantt({ schedule, viewMode, projectId, openImportOnLoad,
       )}
       {viewMode === 'table' && (
         <TableView
+          onFilterColumn={filterByColumn}
           tasks={filteredTasks}
           allTasks={tasks}
           scheduleName={schedule.name}

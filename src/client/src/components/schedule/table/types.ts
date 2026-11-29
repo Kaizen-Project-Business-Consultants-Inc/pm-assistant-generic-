@@ -83,6 +83,8 @@ export interface TableViewProps {
   highlightTaskIds?: Set<string>;
   /** Project calendar, so Duration counts working days */
   workCalendar?: WorkCalendar | null;
+  /** A column heading's "Filter by …": show the toolbar filter for that field */
+  onFilterColumn?: (kind: import('../columnMenu').FilterKind) => void;
 }
 
 const ON_TRACK = { bg: 'bg-green-100 dark:bg-green-900/20', text: 'text-green-700 dark:text-green-400' };
