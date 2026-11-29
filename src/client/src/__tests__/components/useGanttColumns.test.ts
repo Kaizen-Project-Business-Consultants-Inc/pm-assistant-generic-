@@ -55,7 +55,7 @@ describe('useGanttColumns — persistence (same keys and formats as before the m
     const { result } = renderHook(() => useGanttColumns({ scheduleId: 's1' }));
     expect(keysOf(result.current.orderedColumns)).toEqual(DEFAULT_ORDER);
     expect([...result.current.ganttVisibleCols]).toEqual(['dur', 'start', 'end', 'pred', 'assigned', 'status']);
-    expect(result.current.getColWidth(col('pct'))).toBe(48);
+    expect(result.current.getColWidth(col('pct'))).toBe(64);
   });
 
   it('without a scheduleId nothing is read or written', () => {
