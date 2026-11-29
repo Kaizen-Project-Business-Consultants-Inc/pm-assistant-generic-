@@ -125,7 +125,7 @@ export const GanttLeftPanelHeader = React.memo(function GanttLeftPanelHeader({
                 title="Select all"
               />
             ) : (
-              <div className="flex items-center gap-0.5 justify-center whitespace-nowrap overflow-visible">
+              <div className={`flex items-center gap-0.5 justify-center whitespace-nowrap overflow-visible ${hasMenu && col.resizable ? 'pr-3' : ''}`}>
                 {/* Column label -- a button that sorts (Tab reaches it; Enter / Space sort) */}
                 {isSortable ? (
                   <button
