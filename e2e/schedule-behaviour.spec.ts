@@ -807,7 +807,7 @@ test('Table: search, Late / My Tasks quick filters, column sort, collapse a summ
   await page.getByRole('group', { name: 'Quick filters' }).getByRole('button', { name: /^All/ }).click();
   await expect(tableRows(page)).toHaveCount(7);
 
-  const startHeader = tableGrid(page).locator('thead th').getByRole('button', { name: /Start Date/ });
+  const startHeader = tableGrid(page).locator('thead th').getByRole('button', { name: 'Start Date', exact: true });
   await startHeader.click();
   await expect.poll(() => names(page, tableRows(page))).toEqual(['Fix bug', 'Phase A', 'Design', 'Build', 'Test', 'Launch', 'Docs']);
   await startHeader.click();
