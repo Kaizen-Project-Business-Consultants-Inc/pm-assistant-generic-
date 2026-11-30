@@ -1,6 +1,9 @@
 # Recent changes and open items (rolling log — newest first)
 
 
+## 2026-11-29 — Task form read-only for viewers (Group 4, change 2)
+- `TaskFormModal`: with no `onSave` (viewer) it reads "Task details", shows the View only note, locks the plan fields in a disabled fieldset, hides + Add person / + Add Predecessor / both × / Mark done, and says Close. Custom fields and checklists locked too (server refuses viewers); time log, comments stay live. No server change.
+
 ## 2026-11-28 — Column heading menu (Group 4, change 1)
 - Shared `ColumnHeadingMenu.tsx` + pure `columnMenu.ts`: a ▾ button (always visible) or right-click on every Table / Gantt heading opens Sort, Filter by (status, priority, assignee → toolbar), Group by (Table), Fit width, Move left/right, Hide column. Replaces the hover move arrows. Per-viewer view only; no server change.
 

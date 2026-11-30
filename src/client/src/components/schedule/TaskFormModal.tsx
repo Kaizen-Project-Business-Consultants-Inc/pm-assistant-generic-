@@ -26,6 +26,7 @@ import { isWorkingDay, workingDaysBetween, finishAfterWorkingDays, type WorkCale
 import { formatCalendarDate } from '../../utils/dateUtils';
 import { STATUS_LABEL, statusChoices } from '../../utils/taskStatus';
 import { summariesNeedingChoice } from '../../utils/deleteSummaryChoice';
+import { ViewOnlyNote } from '../ui/ViewOnlyNote';
 
 // ---------------------------------------------------------------------------
 // Types
@@ -200,6 +201,17 @@ function toInputDate(s?: string): string {
   }
 }
 
+/** The buttons that change the plan: not there for someone who can only look */
+function ChangeOnly({ readOnly, children }: { readOnly: boolean; children: React.ReactNode }) {
+  return readOnly ? null : <>{children}</>;
+}
+
+/** The form's title and its closing button: a viewer reads "Task details" and "Close" */
+function formWords(readOnly: boolean, isEdit: boolean) {
+  if (readOnly) return { title: 'Task details', close: 'Close' };
+  return { title: isEdit ? 'Edit Task' : 'Add Task', close: 'Cancel' };
+}
+
 // ---------------------------------------------------------------------------
 // Component
 // ---------------------------------------------------------------------------
@@ -221,6 +233,9 @@ export function TaskFormModal({
   const uid = useId();
   const { dialogRef, handleKeyDown: handleModalKeyDown } = useModal(true, onClose);
   const isEdit = !!task;
+  // A task opened by someone who cannot change the plan (no onSave): the plan fields are locked and the buttons that change them are hidden
+  const readOnly = isEdit && !onSave;
+  const words = formWords(readOnly, isEdit);
   const isSummary = !!task?.isSummary;
 
   const [form, setForm] = useState<TaskFormData>({
@@ -414,7 +429,7 @@ export function TaskFormModal({
         {/* Header */}
         <div className="flex items-center justify-between px-6 py-4 border-b border-gray-200 dark:border-gray-700">
           <h2 id="task-form-title" className="text-base font-bold text-gray-900 dark:text-gray-100">
-            {isEdit ? 'Edit Task' : 'Add Task'}
+            {words.title}
           </h2>
           <button
             onClick={onClose}
@@ -427,6 +442,9 @@ export function TaskFormModal({
 
         {/* Form */}
         <form onSubmit={handleSubmit} className="flex-1 overflow-y-auto px-6 py-4 space-y-4">
+          {readOnly && <ViewOnlyNote />}
+          {/* The plan's own fields: locked for a viewer. Time, files, checklists and comments below stay as they are. */}
+          <fieldset disabled={readOnly} className="space-y-4 border-0 p-0 m-0 min-w-0 [&_:disabled]:opacity-60 [&_:disabled]:cursor-not-allowed">
           {/* Task Name */}
           <div>
             <label htmlFor={`${uid}-task-name`} className="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1">
@@ -617,13 +635,13 @@ export function TaskFormModal({
                 From approved hours{task && ((task as any).labourHours ?? 0) > 0 ? ` (${(task as any).labourHours}h so far)` : ''} — 99% until it's marked done.
               </p>
               {form.status !== 'completed' && (
-                <button
+                <ChangeOnly readOnly={readOnly}><button
                   type="button"
                   onClick={() => setForm(f => ({ ...f, status: 'completed', progressPercentage: 100 }))}
                   className="mt-1.5 px-3 py-1.5 rounded-md border border-primary-600 dark:border-primary-400 text-xs font-semibold text-primary-700 dark:text-primary-300 hover:bg-primary-50 dark:hover:bg-primary-900/30"
                 >
                   Mark done
-                </button>
+                </button></ChangeOnly>
               )}
             </div>
             ) : (
@@ -720,7 +738,7 @@ export function TaskFormModal({
                   placeholder="Role"
                   className="input w-24 text-xs"
                 />
-                <button
+                <ChangeOnly readOnly={readOnly}><button
                   type="button"
                   onClick={() => {
                     // eslint-disable-next-line no-restricted-syntax -- small: runs once on this click, over the few people picked on this task
@@ -731,7 +749,7 @@ export function TaskFormModal({
                   aria-label={`Remove person ${idx + 1}`}
                 >
                   &times;
-                </button>
+                </button></ChangeOnly>
               </div>
               {idx === 0 && a.resourceId && people.length > 1 && (
                 <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">Main person (shown first in the schedule)</p>
@@ -743,13 +761,13 @@ export function TaskFormModal({
               </div>
             ))}
             {people.length < 10 && (
-              <button
+              <ChangeOnly readOnly={readOnly}><button
                 type="button"
                 onClick={() => setPeople([...people, { resourceId: '', allocationPct: 100, roleOnTask: '' }])}
                 className="text-xs text-primary-700 dark:text-primary-400 hover:text-primary-800 dark:hover:text-primary-300 font-medium"
               >
                 + Add person
-              </button>
+              </button></ChangeOnly>
             )}
             <WorkTotal pcts={people.filter(a => a.resourceId).map(a => a.allocationPct)} days={lengthDays} hoursPerDay={hoursPerDay} />
           </div>
@@ -839,7 +857,7 @@ export function TaskFormModal({
                   placeholder="Lag"
                   className="input w-16 text-xs"
                 />
-                <button
+                <ChangeOnly readOnly={readOnly}><button
                   type="button"
                   onClick={() => {
                     // eslint-disable-next-line no-restricted-syntax -- small: runs once on this click, over this task's few predecessors
@@ -850,11 +868,11 @@ export function TaskFormModal({
                   title="Remove predecessor"
                 >
                   &times;
-                </button>
+                </button></ChangeOnly>
               </div>
             ))}
             {form.predecessors.length < 20 && (
-              <button
+              <ChangeOnly readOnly={readOnly}><button
                 type="button"
                 onClick={() => {
                   setForm(f => ({
@@ -865,7 +883,7 @@ export function TaskFormModal({
                 className="text-xs text-primary-700 dark:text-primary-400 hover:text-primary-800 dark:hover:text-primary-300 font-medium"
               >
                 + Add Predecessor
-              </button>
+              </button></ChangeOnly>
             )}
           </div>
 
@@ -918,15 +936,17 @@ export function TaskFormModal({
 
           {/* Recurrence */}
           <RecurrenceSection form={form} setForm={setForm} isRecurringInstance={!!task?.recurrenceParentId} />
+          </fieldset>
 
           {/* Time Tracking (edit mode only) */}
           {isEdit && scheduleId && projectId && task && (
             <TimeLogForm taskId={task.id} scheduleId={scheduleId} projectId={projectId} />
           )}
 
+          {/* Custom fields and checklists save only for the Manager or Owner (the server refuses anyone else): locked for a viewer */}
           {/* Custom Fields (edit mode only) */}
           {isEdit && projectId && task && (
-            <CustomFieldsSection entityType="task" entityId={task.id} projectId={projectId} />
+            <fieldset disabled={readOnly} className="border-0 p-0 m-0 min-w-0 [&_:disabled]:opacity-60 [&_:disabled]:cursor-not-allowed"><CustomFieldsSection entityType="task" entityId={task.id} projectId={projectId} /></fieldset>
           )}
 
           {/* Attachments (edit mode only) */}
@@ -936,7 +956,7 @@ export function TaskFormModal({
 
           {/* Checklists (edit mode only) */}
           {isEdit && task && projectId && (
-            <TaskChecklistPanel taskId={String(task.id)} projectId={projectId} />
+            <fieldset disabled={readOnly} className="border-0 p-0 m-0 min-w-0 [&_:disabled]:opacity-60 [&_:disabled]:cursor-not-allowed"><TaskChecklistPanel taskId={String(task.id)} projectId={projectId} /></fieldset>
           )}
 
           {/* Comments & Activity (edit mode only) */}
@@ -966,7 +986,7 @@ export function TaskFormModal({
               onClick={onClose}
               className="px-4 py-2 text-sm text-gray-600 dark:text-gray-400 hover:text-gray-800 dark:hover:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg transition-colors"
             >
-              Cancel
+              {words.close}
             </button>
             {onSave && <button
               type="submit"

@@ -1780,6 +1780,12 @@ Manual: on a plan with two linked chains where the shorter one is dated later an
 - [ ] The task form has no **Work Hours** box and no **Effort Driven** checkbox.
 - [ ] Automated: `e2e/work-hours.spec.ts`, `taskWork.test.ts` (server), `workHoursFollowDurationAndPeople.test.ts`, `headingWork.test.ts` (client, also pins the form's numbers to the server's).
 
+## Task form is read-only for viewers (Nov 2026)
+- [ ] As qa.team (Viewer): open any task from the Table, Gantt, Kanban or Calendar. It reads **Task details**, shows the blue View only note, fields are greyed and cannot be typed in, pickers do not open.
+- [ ] No + Add person, + Add Predecessor, × buttons or Mark done; no Update Task or Delete; the bottom button says Close.
+- [ ] Custom fields and checklists are locked (cannot type, tick or Initialize). Time log and comments still work; files can be seen and downloaded, not uploaded or deleted.
+- [ ] As qa.pm: the form is exactly as before (Edit Task, all buttons). Check light and dark.
+
 ## Column heading menu (Nov 2026)
 - [ ] Table and Gantt: every heading (except #) has a ▾ button that stays visible; Tab reaches it, Enter or Space opens the menu, Arrow keys move, Escape closes and puts the focus back.
 - [ ] Right-click a heading: the same menu (not the browser's).
