@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { render, screen, cleanup } from '@testing-library/react';
+import { render, screen, cleanup, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 vi.mock('../../services/api', () => ({
@@ -16,7 +16,7 @@ const other: any = { id: 't0', name: 'Kick-off', status: 'completed', startDate:
 
 function open(onSave?: () => void) {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  render(<QueryClientProvider client={qc}><TaskFormModal task={task} allTasks={[task, other]} onClose={vi.fn()} onSave={onSave} /></QueryClientProvider>);
+  render(<QueryClientProvider client={qc}><TaskFormModal task={task} allTasks={[task, other]} projectId="p1" onClose={vi.fn()} onSave={onSave} /></QueryClientProvider>);
 }
 
 /** Someone who cannot change the plan opens a task: locked fields, no change buttons, a "view only" note */
@@ -39,6 +39,15 @@ describe('task form — read-only for someone who cannot change the plan', () =>
     expect(screen.queryByTitle('Remove predecessor')).toBeNull();
     expect(screen.queryByTitle('Remove person')).toBeNull();
     expect(screen.queryByRole('button', { name: 'Mark done' })).toBeNull();
+  });
+
+  it('a viewer has no Initialize from Template button on the checklists; the person who can change the plan has', async () => {
+    open();
+    await waitFor(() => expect(screen.getAllByText('No checklist initialized').length).toBeGreaterThan(0));
+    expect(screen.queryByText('Initialize from Template')).toBeNull();
+    cleanup();
+    open(vi.fn());
+    await waitFor(() => expect(screen.getAllByText('Initialize from Template').length).toBe(2));
   });
 
   it('the person who can change the plan sees the same form as before', () => {

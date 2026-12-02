@@ -768,7 +768,7 @@ export function TableView({ tasks, allTasks, scheduleName, onBulkLink, onGroupTa
             className={`px-3 py-2 font-medium text-gray-900 dark:text-white min-w-[200px] max-w-0 overflow-hidden !text-left ${overbookedNotes?.has(task.id) ? 'border-l-[3px] border-l-amber-500' : ''} ${editableCellClass(task.id, 'name', task)}`}
             {...cellA11y(task, 'name')}
             role="rowheader"
-            onClick={() => handleCellClick(task.id, 'name', task)}
+            onClick={() => (onTaskUpdate ? handleCellClick(task.id, 'name', task) : onTaskClick(task))}
           >
             {isEditing(task.id, 'name') ? (
               <input

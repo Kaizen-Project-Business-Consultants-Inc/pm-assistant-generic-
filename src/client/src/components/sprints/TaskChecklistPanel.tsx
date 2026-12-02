@@ -6,6 +6,8 @@ import { apiService } from '../../services/api';
 interface TaskChecklistPanelProps {
   taskId: string;
   projectId: string;
+  /** Someone who can only look: no Initialize button (the server refuses it) */
+  readOnly?: boolean;
 }
 
 interface ChecklistItem {
@@ -28,6 +30,7 @@ function ChecklistSection({
   checklist,
   taskId,
   projectId,
+  readOnly,
 }: {
   type: 'dor' | 'dod';
   label: string;
@@ -35,6 +38,7 @@ function ChecklistSection({
   checklist: Checklist | null;
   taskId: string;
   projectId: string;
+  readOnly?: boolean;
 }) {
   const queryClient = useQueryClient();
   const [expanded, setExpanded] = useState(true);
@@ -79,14 +83,14 @@ function ChecklistSection({
           {!checklist ? (
             <div className="text-center py-3">
               <p className="text-xs text-gray-500 dark:text-gray-400 mb-2">No checklist initialized</p>
-              <button
+              {!readOnly && <button
                 onClick={() => initMutation.mutate()}
                 disabled={initMutation.isPending}
                 className="text-xs px-3 py-1.5 rounded-md bg-primary-100 dark:bg-primary-900/30 text-primary-700 dark:text-primary-300 hover:bg-primary-200 dark:hover:bg-primary-900/50 disabled:opacity-50 transition-colors"
                 tabIndex={0}
               >
                 {initMutation.isPending ? 'Initializing...' : 'Initialize from Template'}
-              </button>
+              </button>}
               {initMutation.isError && (
                 <p className="text-xs text-red-500 mt-1">
                   {(initMutation.error as any)?.response?.data?.error || 'No template defined for this project'}
@@ -130,7 +134,7 @@ function ChecklistSection({
   );
 }
 
-export function TaskChecklistPanel({ taskId, projectId }: TaskChecklistPanelProps) {
+export function TaskChecklistPanel({ taskId, projectId, readOnly }: TaskChecklistPanelProps) {
   const { data, isLoading } = useQuery({
     queryKey: ['taskChecklists', taskId],
     queryFn: () => apiService.getTaskChecklists(taskId),
@@ -145,8 +149,8 @@ export function TaskChecklistPanel({ taskId, projectId }: TaskChecklistPanelProp
 
   return (
     <div className="space-y-3">
-      <ChecklistSection type="dor" label="Definition of Ready" icon={Shield} checklist={checklists.dor} taskId={taskId} projectId={projectId} />
-      <ChecklistSection type="dod" label="Definition of Done" icon={ShieldCheck} checklist={checklists.dod} taskId={taskId} projectId={projectId} />
+      <ChecklistSection type="dor" label="Definition of Ready" icon={Shield} checklist={checklists.dor} taskId={taskId} projectId={projectId} readOnly={readOnly} />
+      <ChecklistSection type="dod" label="Definition of Done" icon={ShieldCheck} checklist={checklists.dod} taskId={taskId} projectId={projectId} readOnly={readOnly} />
     </div>
   );
 }

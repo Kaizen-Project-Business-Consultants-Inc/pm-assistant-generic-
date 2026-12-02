@@ -421,7 +421,8 @@ export function TaskFormModal({
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center">
       {/* Backdrop */}
-      <div className="absolute inset-0 bg-black/50" onClick={onClose} aria-hidden="true" />
+      {/* A double-click on a task name opens this form on the first click: its second click lands here and must not close it */}
+      <div className="absolute inset-0 bg-black/50" onClick={(e) => { if (e.detail < 2) onClose(); }} aria-hidden="true" />
 
       {/* Modal */}
       {/* eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions */}
@@ -956,7 +957,7 @@ export function TaskFormModal({
 
           {/* Checklists (edit mode only) */}
           {isEdit && task && projectId && (
-            <fieldset disabled={readOnly} className="border-0 p-0 m-0 min-w-0 [&_:disabled]:opacity-60 [&_:disabled]:cursor-not-allowed"><TaskChecklistPanel taskId={String(task.id)} projectId={projectId} /></fieldset>
+            <fieldset disabled={readOnly} className="border-0 p-0 m-0 min-w-0 [&_:disabled]:opacity-60 [&_:disabled]:cursor-not-allowed"><TaskChecklistPanel taskId={String(task.id)} projectId={projectId} readOnly={readOnly} /></fieldset>
           )}
 
           {/* Comments & Activity (edit mode only) */}

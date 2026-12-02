@@ -305,7 +305,7 @@ export const GanttLeftPanelRow = React.memo(function GanttLeftPanelRow({
         {...cellA11y('name', 'rowheader')}
         className={`shrink-0 min-w-0 overflow-hidden ${cellClass('name')}`}
         style={{ width: getColWidth(GANTT_COLUMNS[1]), paddingLeft: `${8 + level * 20}px` }}
-        onClick={(e) => onCellClick(e, task.id, 'name', task)}
+        onClick={(e) => (!hasOnTaskUpdate && onTaskClick ? onTaskClick(task) : onCellClick(e, task.id, 'name', task))}
       >
         {isEditingField(editingField, 'name') ? (
           <input
