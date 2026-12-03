@@ -509,7 +509,7 @@ The core integration layer for all AI features:
 **Configuration:**
 ```
 ANTHROPIC_API_KEY=
-AI_MODEL=claude-sonnet-4-5-20250929
+AI_MODEL=claude-sonnet-5-5
 AI_MAX_TOKENS=4096
 AI_TEMPERATURE=0.3
 AI_ENABLED=true

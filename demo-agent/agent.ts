@@ -253,7 +253,7 @@ async function main() {
     process.stdout.write("\n\x1b[1;33mAssistant:\x1b[0m ");
 
     const stream = anthropic.messages.stream({
-      model: "claude-sonnet-4-5-20250929",
+      model: "claude-sonnet-5-5",
       max_tokens: 4096,
       system: SYSTEM_PROMPT,
       messages,

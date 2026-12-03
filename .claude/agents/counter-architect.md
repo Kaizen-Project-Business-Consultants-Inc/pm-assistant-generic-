@@ -1,7 +1,7 @@
 ---
 name: Counter-Architect
 description: Argues against proposed architecture decisions, finds flaws, and proposes stronger alternatives
-model: claude-sonnet-4-5-20250929
+model: claude-sonnet-5-5
 tools:
   - Read
   - Glob

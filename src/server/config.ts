@@ -25,7 +25,7 @@ const configSchema = z.object({
 
   // AI Configuration
   ANTHROPIC_API_KEY: z.string().optional().default(''),
-  AI_MODEL: z.string().default('claude-sonnet-4-5-20250929'),
+  AI_MODEL: z.string().default('claude-sonnet-5-5'),
   AI_TEMPERATURE: z.coerce.number().min(0).max(1).default(0.3),
   AI_MAX_TOKENS: z.coerce.number().min(100).max(8192).default(4096),
   AI_ENABLED: z.preprocess((val) => val === 'true' || val === '1' || val === true, z.boolean().default(false)),

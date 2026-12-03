@@ -1,7 +1,7 @@
 ---
 name: Architecture Reviewer
 description: Critically evaluates system architecture for scalability, maintainability, security, and production-readiness
-model: claude-sonnet-4-5-20250929
+model: claude-sonnet-5-5
 tools:
   - Read
   - Glob
