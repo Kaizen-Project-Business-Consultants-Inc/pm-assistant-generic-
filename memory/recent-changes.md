@@ -2,7 +2,7 @@
 
 
 ## 2026-12-03 — AI model replaced (the old one was retired)
-- Anthropic retired `claude-sonnet-4-5-20250929` on 2026-11-30: every AI call returned 404. Default `AI_MODEL` is now `claude-sonnet-5-5` (config.ts, .env.example, env.example, AI_DESIGN_FEATURES.md, the two reviewer agents, demo-agent). The server's own `.env` `AI_MODEL` must match (staging set by hand; check prod before release). Price table in `aiUsageLogger.ts` still prices any 'sonnet' at $3/$15: confirm the real Sonnet 5.5 price.
+- Anthropic retired `claude-sonnet-4-5-20250929` on 2026-11-30: every AI call returned 404. Default `AI_MODEL` is now `claude-sonnet-5-5` (config.ts, .env.example, env.example, AI_DESIGN_FEATURES.md, the two reviewer agents, demo-agent). The server's own `.env` `AI_MODEL` must match (staging set by hand; check prod before release). `claudeService.samplingFor` leaves `temperature` out for Claude 5 models (they answer 400 "temperature is deprecated"). Price table in `aiUsageLogger.ts` still prices any 'sonnet' at $3/$15: confirm the real Sonnet 5.5 price.
 
 ## 2026-11-29 — Task form read-only for viewers (Group 4, change 2)
 - `TaskFormModal`: with no `onSave` (viewer) it reads "Task details", shows the View only note, locks the plan fields in a disabled fieldset, hides + Add person / + Add Predecessor / both × / Mark done, and says Close. Custom fields and checklists locked too (server refuses viewers); time log, comments stay live. No server change.

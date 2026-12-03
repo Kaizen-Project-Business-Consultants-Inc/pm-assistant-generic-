@@ -110,7 +110,7 @@ vi.mock('@anthropic-ai/sdk', () => {
 // Imports (after mocks)
 // ---------------------------------------------------------------------------
 
-import { ClaudeService, PromptTemplate, promptTemplates, AICircuitBreakerError, isAIUnavailableError, AIPromptTooLargeError, MAX_PROMPT_TOKENS, MAX_TOOL_RESULT_CHARS } from '../../services/claudeService';
+import { ClaudeService, PromptTemplate, promptTemplates, AICircuitBreakerError, isAIUnavailableError, AIPromptTooLargeError, MAX_PROMPT_TOKENS, MAX_TOOL_RESULT_CHARS, samplingFor } from '../../services/claudeService';
 import type { CompletionOptions } from '../../services/claudeService';
 import { config } from '../../config';
 import { getRequestContext } from '../../middleware/requestContext';
@@ -1247,5 +1247,13 @@ describe('calculateCost with the prompt cache (U58)', () => {
     expect(calculateCost(model, { inputTokens: 1_000_000, outputTokens: 0, cacheReadTokens: 1_000_000 })).toBeCloseTo(0.3);
     expect(calculateCost(model, { inputTokens: 1_000_000, outputTokens: 0, cacheWriteTokens: 1_000_000 })).toBeCloseTo(3.75);
     expect(calculateCost(model, { inputTokens: 2_000_000, outputTokens: 1_000_000, cacheReadTokens: 1_000_000 })).toBeCloseTo(3 + 0.3 + 15);
+  });
+});
+
+describe('samplingFor: Claude 5 models refuse a temperature setting', () => {
+  it('leaves it out for Claude 5 models and sends it to older ones', () => {
+    expect(samplingFor('claude-sonnet-5-5', 0.3)).toEqual({});
+    expect(samplingFor('claude-opus-5-5', 0.3)).toEqual({});
+    expect(samplingFor('claude-haiku-4-5-20251001', 0.3)).toEqual({ temperature: 0.3 });
   });
 });

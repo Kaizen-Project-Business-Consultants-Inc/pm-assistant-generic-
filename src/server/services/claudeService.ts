@@ -602,6 +602,14 @@ User's role: {{userRole}}`,
 // ClaudeService
 // ---------------------------------------------------------------------------
 
+/**
+ * Claude 5 models refuse a `temperature` setting (HTTP 400 "temperature is deprecated for this model", seen 2026-12-03),
+ * so it is sent only to older models. One place for every call this service makes.
+ */
+export function samplingFor(model: string, temperature: number): { temperature?: number } {
+  return /^claude-[a-z]+-5-/.test(model) ? {} : { temperature };
+}
+
 export class ClaudeService {
   private client: Anthropic | null = null;
   private model: string;
@@ -670,7 +678,7 @@ export class ClaudeService {
       const response = await this.client!.messages.create({
         model: this.pickModel(options),
         max_tokens: effectiveMaxTokens,
-        temperature: effectiveTemperature,
+        ...samplingFor(this.pickModel(options), effectiveTemperature),
         system: systemPrompt,
         messages,
         stream: false,
@@ -697,7 +705,7 @@ export class ClaudeService {
           const fallbackResponse = await this.client!.messages.create({
             model: this.fallbackModel,
             max_tokens: effectiveMaxTokens,
-            temperature: effectiveTemperature,
+            ...samplingFor(this.fallbackModel, effectiveTemperature),
             system: systemPrompt,
             messages,
             stream: false,
@@ -740,7 +748,7 @@ export class ClaudeService {
       const messageStream = this.client!.messages.stream({
         model: this.pickModel(options),
         max_tokens: effectiveMaxTokens,
-        temperature: effectiveTemperature,
+        ...samplingFor(this.pickModel(options), effectiveTemperature),
         system: systemPrompt,
         messages,
       });
@@ -877,7 +885,7 @@ export class ClaudeService {
       const response = await this.client!.messages.create({
         model: this.pickModel(options),
         max_tokens: effectiveMaxTokens,
-        temperature: effectiveTemperature,
+        ...samplingFor(this.pickModel(options), effectiveTemperature),
         system: systemPrompt,
         messages,
         tools: options.tools,
@@ -954,7 +962,7 @@ export class ClaudeService {
       const response = await this.createLoggedMessage({
         model: this.pickModel(options),
         max_tokens: options.maxTokens ?? this.maxTokens,
-        temperature: options.temperature ?? this.temperature,
+        ...samplingFor(this.pickModel(options), options.temperature ?? this.temperature),
         system: cachedSystem,
         messages: withCacheMark(messages),
         tools: cachedTools,
@@ -1018,7 +1026,7 @@ export class ClaudeService {
     const finalResponse = await this.createLoggedMessage({
       model: this.pickModel(options),
       max_tokens: options.maxTokens ?? this.maxTokens,
-      temperature: options.temperature ?? this.temperature,
+      ...samplingFor(this.pickModel(options), options.temperature ?? this.temperature),
       system: cachedSystem,
       messages: withCacheMark(messages),
       tools: cachedTools,
