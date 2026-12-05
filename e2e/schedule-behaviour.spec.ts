@@ -834,8 +834,8 @@ test('Columns: hide one and move one — the Gantt and the Table keep it after a
   await picker.locator('div.flex', { has: page.getByText('Start Date', { exact: true }) }).getByLabel('Move column left').click();
   await page.keyboard.press('Escape');
   await page.mouse.click(5, 500); // close the picker
-  // once the order is saved it follows the Table's, where Total slack comes before Successors (todo: Gantt default shows Succ first)
-  const expected = ['', 'Task Name', 'Start', 'Dur', 'End', 'Pred', 'Assigned', 'Slack', 'Succ', 'Actions'];
+  // once the order is saved it follows the Table's, which since Dec 2026 reads Predecessor, Successors, Assigned To, Total slack like the Gantt
+  const expected = ['', 'Task Name', 'Start', 'Dur', 'End', 'Pred', 'Succ', 'Assigned', 'Slack', 'Actions'];
   await expect.poll(() => ganttHeaders(page)).toEqual(expected);
 
   await page.waitForTimeout(2000); // the column choice is also saved to the server, debounced
@@ -845,7 +845,7 @@ test('Columns: hide one and move one — the Gantt and the Table keep it after a
 
   await viewButton(page, 'Table').click();
   await waitForRows(page, 'table');
-  await expect.poll(() => tableHeaders(page)).toEqual(['', '#', 'Task Name', 'Start Date', 'Duration', 'End Date', 'Predecessor', 'Assigned To', 'Total slack', 'Successors', 'Actions']);
+  await expect.poll(() => tableHeaders(page)).toEqual(['', '#', 'Task Name', 'Start Date', 'Duration', 'End Date', 'Predecessor', 'Successors', 'Assigned To', 'Total slack', 'Actions']);
 });
 
 // ---------------------------------------------------------------------------------------
