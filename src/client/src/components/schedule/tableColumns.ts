@@ -34,6 +34,7 @@ export const COLUMN_DEFS: ColumnDef[] = [
   { key: 'startDate', label: 'Start Date', group: 'standard', defaultVisible: true, editable: true, sortable: true },
   { key: 'endDate', label: 'End Date', group: 'standard', defaultVisible: true, editable: true, sortable: true },
   { key: 'dependency', label: 'Predecessor', group: 'standard', defaultVisible: true, editable: true, sortable: true },
+  { key: 'successor', label: 'Successors', group: 'standard', defaultVisible: true, editable: false, sortable: true },
   { key: 'assignedTo', label: 'Assigned To', group: 'standard', defaultVisible: true, editable: true, sortable: true },
   { key: 'status', label: 'Status', group: 'standard', defaultVisible: true, editable: true, sortable: true },
   { key: 'priority', label: 'Priority', group: 'standard', defaultVisible: false, editable: true, sortable: true },
@@ -67,7 +68,6 @@ export const COLUMN_DEFS: ColumnDef[] = [
 
   // Other
   { key: 'notes', label: 'Notes', group: 'standard', defaultVisible: false, editable: true, sortable: true },
-  { key: 'successor', label: 'Successors', group: 'standard', defaultVisible: true, editable: false, sortable: true },
   { key: 'wbs', label: 'WBS', group: 'other', defaultVisible: false, editable: false, sortable: false },
 ];
 

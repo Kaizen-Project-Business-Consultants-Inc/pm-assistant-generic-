@@ -1,6 +1,9 @@
 # Recent changes and open items (rolling log — newest first)
 
 
+## 2026-12-05 — Table default column order matches the Gantt (Group 4)
+- `tableColumns.ts`: Successors now follows Predecessor (was after Notes, so Slack came before Succ in the Table but after it in the Gantt). Only schedules with no saved column order see a change. DOM snapshots refreshed. Gantt Move left/right gap dropped: since 2026-11-03 every Table column has a Gantt column and both move through the same list.
+
 ## 2026-12-03 — AI model replaced (the old one was retired)
 - Anthropic retired `claude-sonnet-4-5-20250929` on 2026-11-30: every AI call returned 404. Default `AI_MODEL` is now `claude-sonnet-5-5` (config.ts, .env.example, env.example, AI_DESIGN_FEATURES.md, the two reviewer agents, demo-agent). The server's own `.env` `AI_MODEL` must match (staging set by hand; check prod before release). `claudeService.samplingFor` leaves `temperature` out for Claude 5 models (they answer 400 "temperature is deprecated"). Price table in `aiUsageLogger.ts` still prices any 'sonnet' at $3/$15: confirm the real Sonnet 5.5 price.
 
