@@ -559,7 +559,8 @@ test('Table right-click Outdent moves a task to the top level', async ({ page })
 // ---------------------------------------------------------------------------------------
 
 async function undoFromHistory(page: Page) {
-  await page.getByRole('button', { name: 'History', exact: true }).click();
+  await page.getByRole('button', { name: /^(Plan tools|More tools)$/ }).click();
+  await page.getByRole('menuitem', { name: /^History/ }).click();
   const history = page.getByRole('dialog', { name: 'Schedule History' });
   await expect(history).toBeVisible();
   await history.getByRole('button', { name: 'Undo' }).first().click();

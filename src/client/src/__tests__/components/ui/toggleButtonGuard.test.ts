@@ -19,7 +19,6 @@ const ALLOWED = new Set([
   'components/risks/AIScanReviewModal.tsx', // row select
   'components/risks/RaidSectionBar.tsx', // tabs
   'components/schedule/AutoReschedulePanel.tsx', // list selection
-  'components/schedule/calendar/WorkingCalendarButton.tsx', // already solid when active
   'components/schedule/calendar/WorkingCalendarPanel.tsx', // day picker
   'components/schedule/review/reviewTaskPicking.tsx', // points at a row
   'components/schedule/review/ScheduleReviewPanel.tsx', // points at a row

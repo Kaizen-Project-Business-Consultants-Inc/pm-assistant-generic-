@@ -28,6 +28,7 @@ const api = vi.hoisted(() => ({
 vi.mock('../../services/api', () => ({ apiService: api }));
 
 import { GanttChart, type GanttTask } from '../../components/schedule/GanttChart';
+import { planToolItems } from '../../components/schedule/PlanToolsMenu';
 
 const FIXTURES = join(__dirname, '__fixtures__', 'ganttChartDom');
 const WRITE = process.env.GANTT_DOM_WRITE === '1';
@@ -84,7 +85,7 @@ const baseProps = () => ({
   reviewFlagMap: new Map([['t6', 'Blocked task with successors']]),
   highlightTaskIds: new Set(['t5']),
   onOpenReview: vi.fn(),
-  onOpenCalendar: vi.fn(),
+  planTools: planToolItems({ canEdit: true, onCalendar: vi.fn(), onHistory: vi.fn(), onReschedule: vi.fn() }),
 });
 
 type Props = Parameters<typeof GanttChart>[0];

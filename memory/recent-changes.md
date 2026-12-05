@@ -1,6 +1,9 @@
 # Recent changes and open items (rolling log — newest first)
 
 
+## 2026-12-06 — Schedule toolbar tidy: Plan tools menu (Group 4)
+- New `PlanToolsMenu` (Table, Kanban, Gantt): Working calendar, History, AI Reschedule (editors only), Overbooked people (switch). Removed: the separate History / AI Reschedule / Working calendar (`WorkingCalendarButton`) buttons and the kebab's duplicate AI Reschedule. Timeline moved beside the Gantt zoom buttons; Add Task last. Under 760 px (measured on the full-width row the toolbar sits in) the menu is "More tools" and also holds Timeline and the exports. The Working calendar's ⓘ words stay as the item's description, with an 'About the working calendar' link and aria-current while its panel is open. Overbooked people remains a button only while on (its data is fetched only while on). `useMenuKeyboard` now walks `menuitemcheckbox` too. DOM snapshots refreshed; e2e History step goes through the menu (not run: needs a staging deploy). Not done vs the mock: Views not folded into More when narrow; no Review score on the button (not available cheaply); no always-on 'N people overbooked' chip (would need the all-projects workload fetched on every load).
+
 ## 2026-12-05 — Table default column order matches the Gantt (Group 4)
 - `tableColumns.ts`: Successors now follows Predecessor (was after Notes, so Slack came before Succ in the Table but after it in the Gantt). Only schedules with no saved column order see a change. DOM snapshots refreshed. Gantt Move left/right gap dropped: since 2026-11-03 every Table column has a Gantt column and both move through the same list.
 

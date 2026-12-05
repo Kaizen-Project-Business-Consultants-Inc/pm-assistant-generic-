@@ -1530,7 +1530,7 @@ Use a throwaway project (archive it afterwards) — applying a calendar change m
 
 1. **Duration column:** a task Thu 8 Oct → Fri 9 Oct shows **2d**; Fri 9 → Mon 12 shows **2d**. Type `3` into Duration on a Thursday task → finish is the next Monday.
 2. **New task:** add a task with a start on Friday and Estimated Days 2 → finish Monday. A plan starting on a Saturday: a task with no dates starts Monday.
-3. **Working calendar:** schedule toolbar → **Working calendar**. Add Wed 7 Oct as a day off for a Mon–Fri task 5–9 Oct linked to a task starting 12 Oct → preview says 2 tasks move and the finish moves later; **Cancel** changes nothing; **Apply** moves them (5–12 Oct, 13 Oct onwards). Schedule History shows one "Day off added" line; Undo puts the dates back.
+3. **Working calendar:** schedule toolbar → **Plan tools → Working calendar**. Add Wed 7 Oct as a day off for a Mon–Fri task 5–9 Oct linked to a task starting 12 Oct → preview says 2 tasks move and the finish moves later; **Cancel** changes nothing; **Apply** moves them (5–12 Oct, 13 Oct onwards). Schedule History shows one "Day off added" line; Undo puts the dates back.
 4. **Extra working day:** add a Saturday as a working day → it's no longer shaded, and a 2-day task starting that Friday finishes on Saturday.
 5. **Company holidays:** Settings → Company holidays → add a date → preview lists tasks across projects; **Cancel** (don't apply on shared test data). A non-admin sees the list without add/remove.
 6. **Viewer:** as a team member, the Working calendar panel is read-only (no toggles, no add/remove).
@@ -1803,3 +1803,13 @@ Manual: on a plan with two linked chains where the shorter one is dated later an
 - [ ] Add a link to a task sitting later than its predecessor allows (Link in order, or type the Predecessor cell): it moves up to it. Undo through the message puts it back.
 - [ ] Propose fixes, a calendar change and Team Planner moves still only push later (nothing is pulled up).
 - [ ] Automated: `followBothWays.test.ts`, `followSuccessors.test.ts`, `e2e/linked-follow.spec.ts`.
+
+## Schedule toolbar: Plan tools menu (Dec 2026)
+- [ ] Gantt, Table and Kanban: the toolbar row shows Search, Filter, Columns, Review, Export, Views and one **Plan tools** menu (plus the ⋮ More actions menu for editors). No separate Working calendar, History, AI Reschedule or Overbooked people buttons.
+- [ ] Plan tools lists Working calendar, History, Overbooked people (a switch, On/Off) and, as qa.pm only, AI Reschedule. As qa.team (Viewer): Working calendar, History and Overbooked people only; no AI Reschedule. The ⋮ menu no longer lists AI Reschedule.
+- [ ] Keyboard: Enter on Plan tools opens it with the first item focused; Arrow Up/Down, Home and End move; Escape closes it and the focus goes back to the button; Tab closes it.
+- [ ] Plan tools → Working calendar shows its one-line explanation and **About the working calendar** (opens the guide); while the panel is open the item is marked current (screen reader: "current").
+- [ ] Switch Overbooked people on: a teal button with the count (and the Workload Heatmap link) shows on the toolbar; clicking it switches it off.
+- [ ] Gantt: Timeline sits beside the zoom buttons and still shows and hides the strip. Add Task is the last button on the right.
+- [ ] Narrow the schedule area under about 760 px (open the side panels or shrink the window): the menu is called **More tools** and also holds Timeline (Gantt) and Export CSV / Excel (Table, Kanban).
+- [ ] Automated: `planToolsMenu.test.tsx`; the Schedule tab and Gantt DOM snapshot tests; `e2e/schedule-behaviour.spec.ts` (Undo from History goes through Plan tools).

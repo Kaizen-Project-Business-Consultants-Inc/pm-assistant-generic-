@@ -34,6 +34,7 @@ When a project has more than one schedule (an older project, or the plan and its
 #### Schedule Toolbar
 
 In **Gantt mode**, the GanttToolbar is the sole toolbar — the outer ScheduleToolbar is hidden to avoid duplication. The GanttToolbar is a compact single row:
+**Plan tools menu (Dec 2026).** Table, Kanban and Gantt share one set of the less-used toolbar controls: `components/schedule/PlanToolsMenu.tsx` (`role=menu`, items `menuitem` / `menuitemcheckbox` / link; keyboard through `shared/hooks/useMenuKeyboard.ts`, which now also walks `menuitemcheckbox` and takes the button as the focus-return target; Escape returns the focus to the button). `planToolItems({ canEdit, ... })` builds the first items: Working calendar and History for everyone, AI Reschedule only for those who can change the plan (hidden, not greyed); the Table/Kanban toolbar (`ScheduleToolbar`) and the Gantt's (`GanttToolbar`) add Overbooked people as a switch. Overbooked people stays a toolbar button only while on (its count and Workload Heatmap link); the data is still fetched only while it is on (`useResourceConflicts`), so the menu item is how it is switched on. `useNarrowToolbar` watches the width of the full-width row the toolbar sits in (ResizeObserver, 760 px; the Table/Kanban toolbar is only as wide as its buttons, so it measures its parent): narrower, the menu is called **More tools** and also holds Timeline (Gantt) and Export CSV / Excel (Table, Kanban). Timeline sits beside the Gantt's zoom buttons; Add Task is the last button on the Gantt toolbar. The ⋮ More actions menu no longer repeats AI Reschedule; `WorkingCalendarButton` was removed; its ⓘ words are now the Working calendar item's description, a guide link item follows it, and the item carries `aria-current` while the calendar panel is open. Item hints are `aria-hidden` (title) so they are not part of the accessible name.
 
 ```
 [Schedule Name] [Task Count] [Critical Path] [Expand/Collapse] | [Zoom D|W|M|Q|Y] [Fit] [Undo|Redo] | [Search] [Filters] [Columns] [Add] [Delete] [Export] [Overalloc] [Timeline] [Views] [⋯] [Table|Split|Gantt]
@@ -54,7 +55,7 @@ The **⋯ overflow menu** exposes infrequently-used actions in grouped sections:
 | **Baseline** | Save baseline, Select baseline, Show variance |
 | **Scenarios** | Create scenario, Select scenario, Compare |
 | **Data** | Import (CSV / Excel / XML), Export CSV, Export Excel |
-| **Automation** | AI Reschedule, Level Resources, % Mode |
+| **Automation** | Level Resources, % Mode (AI Reschedule moved to the Plan tools menu, Dec 2026) |
 | **Help** | Keyboard shortcuts |
 | **Danger** | Delete schedule (red, destructive) |
 

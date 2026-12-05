@@ -6,14 +6,11 @@
  * (the product manual refers to it by that name) — code health item 4, phase 4 batch B (2026-10-05).
  */
 import { UndoToast } from '../../../components/schedule/UndoToast';
+import { planToolItems } from '../../../components/schedule/PlanToolsMenu';
 import { useState, useRef, useCallback, useEffect, useMemo, lazy, Suspense, useId } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useSearchParams } from 'react-router-dom';
-import {
-  Sparkles,
-  History,
-  AlertTriangle,
-} from 'lucide-react';
+import { AlertTriangle } from 'lucide-react';
 import { apiService } from '../../../services/api';
 import { GanttChart, type GanttTask } from '../../../components/schedule/GanttChart';
 import { TaskFormModal } from '../../../components/schedule/TaskFormModal';
@@ -153,6 +150,14 @@ export function ScheduleGantt({ schedule, viewMode, projectId, openImportOnLoad,
   // Only the project's Manager/Owner (or admin/PMO) edits the schedule — by PROJECT role
   const { user } = useAuthStore();
   const { canEdit } = useProjectRole(projectId);
+  // The "Plan tools" menu (Table, Kanban and Gantt share it): the things used now and then. Working calendar and
+  // History for everyone (History: every group change of the last 30 days, with Undo for editors, including changes
+  // Claude made through the connector); AI Reschedule only for those who can change the plan (hidden, not greyed).
+  // Memoised so the memoised toolbars can skip renders.
+  const planTools = useMemo(
+    () => planToolItems({ canEdit, calendarOpen: showCalendarPanel, onCalendar: () => setShowCalendarPanel(true), onHistory: () => setShowHistoryPanel(true), onReschedule: () => setShowReschedulePanel(true) }),
+    [canEdit, showCalendarPanel],
+  );
   const VALID_QF = ['all', 'due', 'late', 'at_risk', 'my_tasks', 'unassigned'];
   const [quickFilter, setQuickFilter] = useState<QuickFilterType>(() => {
     try {
@@ -630,7 +635,6 @@ export function ScheduleGantt({ schedule, viewMode, projectId, openImportOnLoad,
         showScenarioCompare={showScenarioCompare}
         setShowScenarioCompare={setShowScenarioCompare}
         setShowImportModal={setShowImportModal}
-        setShowReschedulePanel={setShowReschedulePanel}
         levelingBusy={levelingBusy}
         onLevelResources={async () => {
           setLevelingBusy(true);
@@ -654,36 +658,7 @@ export function ScheduleGantt({ schedule, viewMode, projectId, openImportOnLoad,
         }}
       />
   ) : undefined;
-  // AI Reschedule gets its own labelled button next to the menu, in the AI colour — it was
-  // only inside the unlabelled ⋮ menu and the user couldn't find it.
-  // History sits next to them for everyone: every group change of the last 30 days, with
-  // Undo (editors) — including changes Claude made through the connector.
-  const historyButton = (
-    <button
-      type="button"
-      onClick={() => setShowHistoryPanel(true)}
-      className="flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold rounded-md border border-primary-600 text-primary-700 bg-white hover:bg-primary-50 dark:bg-gray-800 dark:border-primary-400 dark:text-primary-300 dark:hover:bg-primary-900/30 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 whitespace-nowrap"
-      title="See and undo changes made to many tasks at once"
-    >
-      <History className="w-3.5 h-3.5" aria-hidden="true" />
-      History
-    </button>
-  );
-  const scheduleOverflowMenu = canEdit ? (
-    <>
-      {historyButton}
-      <button
-        type="button"
-        onClick={() => setShowReschedulePanel(true)}
-        className="flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold rounded-md bg-ai-primary text-white hover:bg-ai-primary-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-ai-border focus-visible:ring-offset-1 whitespace-nowrap"
-        title="Let AI suggest new dates for late or at-risk tasks"
-      >
-        <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
-        AI Reschedule
-      </button>
-      {scheduleMoreMenu}
-    </>
-  ) : historyButton;
+
 
   return (
     <ProgressStyleProvider value={schedule.progressStyle === 'done'}>
@@ -702,9 +677,8 @@ export function ScheduleGantt({ schedule, viewMode, projectId, openImportOnLoad,
           columnState={columnState}
           onOpenReview={() => setShowReviewPanel(true)}
           reviewActive={showReviewPanel || !!reviewRowFilter}
-          onOpenCalendar={() => setShowCalendarPanel(true)}
-          calendarActive={showCalendarPanel}
-          overflowMenu={scheduleOverflowMenu}
+          planTools={planTools}
+          overflowMenu={scheduleMoreMenu}
           onExportCSV={() => exportTasksCSV(filteredTasks, schedule.name || 'tasks', resourceNames)}
           onExportExcel={exportExcel}
           filteredCount={filteredTasks.length}
@@ -866,10 +840,9 @@ export function ScheduleGantt({ schedule, viewMode, projectId, openImportOnLoad,
           onCriticalPathChange={setShowCriticalPath}
           onOpenReview={() => setShowReviewPanel(true)}
           reviewActive={showReviewPanel || !!reviewRowFilter}
-          onOpenCalendar={() => setShowCalendarPanel(true)}
-          calendarActive={showCalendarPanel}
+          planTools={planTools}
           reviewFlagMap={reviewFlagMap}
-          scheduleOverflowMenu={scheduleOverflowMenu}
+          scheduleOverflowMenu={scheduleMoreMenu}
         />
       )}
       {viewMode === 'kanban' && (

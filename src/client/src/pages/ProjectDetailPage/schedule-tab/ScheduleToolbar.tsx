@@ -1,7 +1,7 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { ToggleButton, TOGGLE_BADGE_CLASS } from '../../../components/ui/ToggleButton';
 import { Search, Filter, X, Download, FileSpreadsheet, ClipboardCheck } from 'lucide-react';
-import { WorkingCalendarButton } from '../../../components/schedule/calendar/WorkingCalendarButton';
+import { PlanToolsMenu, useNarrowToolbar, type PlanToolItem } from '../../../components/schedule/PlanToolsMenu';
 import { OverbookedToggle } from '../../../components/schedule/OverbookedToggle';
 import { ColumnPickerDropdown } from '../../../components/schedule/ColumnPickerDropdown';
 import { COLUMN_DEFS, DEFAULT_VISIBLE_KEYS } from '../../../components/schedule/tableColumns';
@@ -21,9 +21,8 @@ interface ScheduleToolbarProps {
   columnState: ColumnState;
   onOpenReview?: () => void;
   reviewActive?: boolean;
-  /** Opens the project's working calendar */
-  onOpenCalendar?: () => void;
-  calendarActive?: boolean;
+  /** The Plan tools menu items (Working calendar, History, AI Reschedule) */
+  planTools: PlanToolItem[];
   overflowMenu: React.ReactNode;
   onExportCSV: () => void;
   onExportExcel: () => Promise<void>;
@@ -45,8 +44,7 @@ export const ScheduleToolbar = React.memo(function ScheduleToolbar({
   columnState,
   onOpenReview,
   reviewActive,
-  onOpenCalendar,
-  calendarActive,
+  planTools,
   overflowMenu,
   onExportCSV,
   onExportExcel,
@@ -56,8 +54,27 @@ export const ScheduleToolbar = React.memo(function ScheduleToolbar({
 }: ScheduleToolbarProps) {
   const seesMoney = useSeesMoneyColumns();
   const [excelBusy, setExcelBusy] = useState(false);
+  // downloadTasksExcel catches its own failure and tells the user ("The Excel file could not be created"), so this never rejects
+  const exportExcel = async () => { setExcelBusy(true); try { await onExportExcel(); } finally { setExcelBusy(false); } };
+  const rowRef = useRef<HTMLDivElement>(null);
+  // The toolbar is only as wide as its own buttons: the width that counts is the full-width row it sits in
+  const narrow = useNarrowToolbar(rowRef, true);
+  const menuButton = useRef<HTMLButtonElement>(null);
+  const ob = viewMode === 'table' || viewMode === 'kanban' ? overbooked : undefined;
+  // Narrow toolbar: the exports fold into the one menu, now called "More tools"
+  const exportItems: PlanToolItem[] = narrow && viewMode !== 'gantt'
+    ? [
+        { key: 'csv', label: 'Export CSV', onSelect: onExportCSV },
+        ...(viewMode !== 'table' ? [{ key: 'excel', label: 'Export Excel', onSelect: exportExcel }] : []),
+      ]
+    : [];
+  const menuItems: PlanToolItem[] = [
+    ...planTools,
+    ...(ob ? [{ key: 'overbooked', label: 'Overbooked people', hint: 'Marks tasks over 100%', pressed: ob.on, onSelect: ob.onToggle }] : []),
+    ...exportItems,
+  ];
   return (
-    <div className="flex items-center gap-2 flex-wrap">
+    <div ref={rowRef} className="flex items-center gap-2 flex-wrap">
       {/* Search — hidden in Gantt mode (GanttChart has its own Ctrl+F search) */}
       {tasksCount > 0 && viewMode !== 'gantt' && (
         <div className="relative">
@@ -110,14 +127,15 @@ export const ScheduleToolbar = React.memo(function ScheduleToolbar({
           Review
         </ToggleButton>
       )}
-      {onOpenCalendar && <WorkingCalendarButton onClick={onOpenCalendar} active={calendarActive} />}
-      {overbooked && (viewMode === 'table' || viewMode === 'kanban') && <OverbookedToggle {...overbooked} />}
+      {/* Overbooked people: a button only while it is on (its count and the Workload Heatmap link); the menu switches it on */}
+      {ob?.on && <OverbookedToggle {...ob} onToggle={() => { ob.onToggle(); menuButton.current?.focus(); }} />}
+      <PlanToolsMenu items={menuItems} narrow={narrow} triggerRef={menuButton} />
 
       {/* Overflow menu (baselines, scenarios, import ...) */}
       {overflowMenu}
 
       {/* CSV export for non-gantt views */}
-      {viewMode !== 'gantt' && (
+      {viewMode !== 'gantt' && !narrow && (
         <button
           onClick={onExportCSV}
           className="flex items-center gap-1 px-2.5 py-1 text-xs font-medium text-gray-600 dark:text-gray-300 border border-gray-200 dark:border-gray-600 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-md transition-colors ml-auto"
@@ -128,10 +146,10 @@ export const ScheduleToolbar = React.memo(function ScheduleToolbar({
         </button>
       )}
       {/* The Table has its own Excel button with the columns on screen */}
-      {viewMode !== 'gantt' && viewMode !== 'table' && (
+      {viewMode !== 'gantt' && viewMode !== 'table' && !narrow && (
         <button
           type="button"
-          onClick={async () => { setExcelBusy(true); try { await onExportExcel(); } finally { setExcelBusy(false); } }}
+          onClick={exportExcel}
           disabled={excelBusy}
           aria-busy={excelBusy}
           className="flex items-center gap-1 px-2.5 py-1 text-xs font-medium text-gray-600 dark:text-gray-300 border border-gray-200 dark:border-gray-600 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-md transition-colors disabled:opacity-50"

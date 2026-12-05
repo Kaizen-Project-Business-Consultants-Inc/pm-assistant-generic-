@@ -7,7 +7,7 @@ import { COLUMN_DEFS, DEFAULT_VISIBLE_KEYS, type ColumnKey } from '../tableColum
 import { ColumnPickerDropdown } from '../ColumnPickerDropdown';
 import { MONEY_COLUMN_KEYS, useSeesMoneyColumns } from './extraColumns';
 import { GanttExportDropdown } from './GanttExportDropdown';
-import { WorkingCalendarButton } from '../calendar/WorkingCalendarButton';
+import { PlanToolsMenu, useNarrowToolbar, type PlanToolItem } from '../PlanToolsMenu';
 import { OverbookedToggle } from '../OverbookedToggle';
 import {
   type GanttTask,
@@ -74,9 +74,8 @@ interface GanttToolbarProps {
   overflowMenu?: React.ReactNode;
   onOpenReview?: () => void;
   reviewActive?: boolean;
-  /** Opens the project's working calendar */
-  onOpenCalendar?: () => void;
-  calendarActive?: boolean;
+  /** The Plan tools menu items (Working calendar, History, AI Reschedule) */
+  planTools?: PlanToolItem[];
 }
 
 export const GanttToolbar = React.memo(function GanttToolbar({
@@ -131,14 +130,22 @@ export const GanttToolbar = React.memo(function GanttToolbar({
   overflowMenu,
   onOpenReview,
   reviewActive,
-  onOpenCalendar,
-  calendarActive,
+  planTools,
 }: GanttToolbarProps) {
   const colPickerId = useId();
   const seesMoney = useSeesMoneyColumns();
   // The Workload Heatmap is on the Resources page — linked only for roles that may open it (constants/roleRoutes.ts)
   const [showColPicker, setShowColPicker] = useState(false);
   const colPickerRef = useRef<HTMLDivElement>(null);
+  const rootRef = useRef<HTMLDivElement>(null);
+  const narrow = useNarrowToolbar(rootRef);
+  const menuButton = useRef<HTMLButtonElement>(null);
+  // Plan tools menu ("More tools" when narrow, then it also holds the Timeline switch). Overbooked people lives here too.
+  const menuItems: PlanToolItem[] = [
+    ...(planTools ?? []),
+    { key: 'overbooked', label: 'Overbooked people', hint: 'Marks tasks over 100%', pressed: showOverallocation, onSelect: () => setShowOverallocation(v => !v) },
+    ...(narrow ? [{ key: 'timeline', label: 'Timeline', hint: 'Whole project on one line', pressed: showTimeline, onSelect: () => setShowTimeline(v => !v) }] : []),
+  ];
 
   // Close column picker on outside click
   useEffect(() => {
@@ -159,7 +166,7 @@ export const GanttToolbar = React.memo(function GanttToolbar({
   // Wraps onto a second line on narrower screens — it used to run off the right edge,
   // hiding "More actions" (AI Reschedule, Level Resources) below ~1760px wide.
   return (
-    <div className="px-4 py-2.5 bg-gray-50 dark:bg-gray-700 border-b border-gray-200 dark:border-gray-600 flex items-center justify-between flex-wrap gap-y-2 gap-x-3">
+    <div ref={rootRef} className="px-4 py-2.5 bg-gray-50 dark:bg-gray-700 border-b border-gray-200 dark:border-gray-600 flex items-center justify-between flex-wrap gap-y-2 gap-x-3">
       <div className="flex items-center gap-2 flex-wrap">
         <div className="w-1.5 h-4 rounded-full bg-primary-500" />
         <span className="text-sm font-semibold text-gray-800 dark:text-gray-100 truncate max-w-[200px]" title={scheduleName}>
@@ -243,6 +250,20 @@ export const GanttToolbar = React.memo(function GanttToolbar({
           <path strokeLinecap="round" strokeLinejoin="round" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5v-4m0 4h-4m4 0l-5-5" />
         </svg>
       </button>
+      {/* Timeline strip toggle (replaced the minimap 2026-10-01): a view setting, so it sits with the zoom controls; folds into "More tools" when narrow */}
+      {!narrow && (
+        <ToggleButton
+          on={showTimeline}
+          onClick={() => setShowTimeline(v => !v)}
+          className="print:hidden"
+          title="Show the whole project on one line: phases, milestones and today"
+        >
+          <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2} aria-hidden="true">
+            <path strokeLinecap="round" strokeLinejoin="round" d="M3 12h18M7 8v8M12 6v12M17 9v6" />
+          </svg>
+          Timeline
+        </ToggleButton>
+      )}
       {/* Undo/Redo buttons */}
       {(onUndo || onRedo) && (
         <div className="inline-flex rounded-md border border-gray-300 dark:border-gray-500 ml-2">
@@ -405,18 +426,6 @@ export const GanttToolbar = React.memo(function GanttToolbar({
             Review
           </ToggleButton>
         )}
-        {onOpenCalendar && <WorkingCalendarButton onClick={onOpenCalendar} active={calendarActive} />}
-        {onAddTask && (
-          <button
-            onClick={onAddTask}
-            className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-white bg-primary-600 hover:bg-primary-700 rounded-lg transition-colors"
-          >
-            <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-              <path strokeLinecap="round" strokeLinejoin="round" d="M12 4v16m8-8H4" />
-            </svg>
-            Add Task
-          </button>
-        )}
         {onDeleteTask && (
           <button
             onClick={() => {
@@ -441,19 +450,8 @@ export const GanttToolbar = React.memo(function GanttToolbar({
           tasks={tasks}
           timelineShown={showTimeline}
         />
-        <OverbookedToggle on={showOverallocation} onToggle={() => setShowOverallocation(v => !v)} count={overallocatedCount} anyoneAssigned={anyoneAssigned} />
-        {/* Timeline strip toggle (replaced the minimap 2026-10-01) */}
-        <ToggleButton
-          on={showTimeline}
-          onClick={() => setShowTimeline(v => !v)}
-          className="print:hidden"
-          title="Show the whole project on one line: phases, milestones and today"
-        >
-          <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2} aria-hidden="true">
-            <path strokeLinecap="round" strokeLinejoin="round" d="M3 12h18M7 8v8M12 6v12M17 9v6" />
-          </svg>
-          Timeline
-        </ToggleButton>
+        {/* Overbooked people: a button only while it is on (count + Workload Heatmap link); the Plan tools menu switches it on */}
+        {showOverallocation && <OverbookedToggle on onToggle={() => { setShowOverallocation(false); menuButton.current?.focus(); }} count={overallocatedCount} anyoneAssigned={anyoneAssigned} />}
         {/* Saved views */}
         {scheduleId && (
           <SavedViewsDropdown
@@ -464,6 +462,7 @@ export const GanttToolbar = React.memo(function GanttToolbar({
             onLoadView={handleLoadView}
           />
         )}
+        <PlanToolsMenu items={menuItems} narrow={narrow} triggerRef={menuButton} />
         {/* Schedule overflow menu (baselines, scenarios, import, etc.) */}
         {overflowMenu}
         {/* Panel mode toggle (aria-pressed: which layout is on; audit 2 M2) */}
@@ -505,6 +504,18 @@ export const GanttToolbar = React.memo(function GanttToolbar({
             </svg>
           </button>
         </div>
+        {/* Add Task: the one filled button, last on the right */}
+        {onAddTask && (
+          <button
+            onClick={onAddTask}
+            className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-white bg-primary-600 hover:bg-primary-700 rounded-lg transition-colors"
+          >
+            <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+              <path strokeLinecap="round" strokeLinejoin="round" d="M12 4v16m8-8H4" />
+            </svg>
+            Add Task
+          </button>
+        )}
       </div>
     </div>
   );

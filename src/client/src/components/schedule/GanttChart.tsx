@@ -2,6 +2,7 @@ import { useMemo, useRef, useEffect, useState, useCallback } from 'react';
 import { rowAfterRemoval, refocusGrid } from './shared/gridFocus';
 import { useResourceConflicts } from '../../hooks/useResourceConflicts';
 import type { ColumnState } from '../../hooks/useColumnState';
+import type { PlanToolItem } from './PlanToolsMenu';
 import { useGanttColumns, useGanttColumnAutoFit } from './gantt/hooks/useGanttColumns';
 import { buildExtraColumnCtx, type ExtraColumnData } from './gantt/extraColumns';
 import { useTaskFiltering } from './gantt/hooks/useTaskFiltering';
@@ -102,8 +103,7 @@ export function GanttChart({
   onCriticalPathChange,
   scheduleOverflowMenu,
   onOpenReview,
-  onOpenCalendar,
-  calendarActive,
+  planTools,
   reviewActive,
   reviewFlagMap,
   focusTaskId,
@@ -192,9 +192,8 @@ export function GanttChart({
   scheduleOverflowMenu?: React.ReactNode;
   /** Opens the Schedule Review panel (toolbar button) */
   onOpenReview?: () => void;
-  /** Opens the project's working calendar (toolbar button) */
-  onOpenCalendar?: () => void;
-  calendarActive?: boolean;
+  /** The toolbar's Plan tools menu items (Working calendar, History, AI Reschedule) */
+  planTools?: PlanToolItem[];
   reviewActive?: boolean;
   /** taskId → tooltip for rows flagged Critical/High by Schedule Review */
   reviewFlagMap?: Map<string, string>;
@@ -1141,8 +1140,7 @@ export function GanttChart({
         onCriticalPathChange={onCriticalPathChange}
         overflowMenu={scheduleOverflowMenu}
         onOpenReview={onOpenReview}
-        onOpenCalendar={onOpenCalendar}
-        calendarActive={calendarActive}
+        planTools={planTools}
         reviewActive={reviewActive}
       />
 

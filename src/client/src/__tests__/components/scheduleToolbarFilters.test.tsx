@@ -18,6 +18,7 @@ function Toolbar({ showFilters, hasActiveFilters }: { showFilters: boolean; hasA
         hasActiveFilters={hasActiveFilters}
         activeFilterCount={hasActiveFilters ? 2 : 0}
         columnState={columnState}
+        planTools={[]}
         overflowMenu={null}
         onExportCSV={vi.fn()}
         onExportExcel={vi.fn()}

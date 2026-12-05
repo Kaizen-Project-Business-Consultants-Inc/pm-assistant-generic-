@@ -191,7 +191,7 @@ const sections: Section[] = [
     description:
       'Durations and every automatic date move count working days — weekends and holidays are skipped.',
     items: [
-      'Click Working calendar in the schedule toolbar to see the working weekdays and days off (the ⓘ beside it explains it, like Change Working Time in MS Project)',
+      'Open Plan tools → Working calendar in the schedule toolbar to see the working weekdays and days off (like Change Working Time in MS Project)',
       'Add a day off, or an extra working day (e.g. a cutover Saturday), for this project only',
       'Company holidays are set once in Settings → Company holidays and every project picks them up',
       'Before anything is saved you see how many tasks move and how the finish changes — then Apply or Cancel',
@@ -240,7 +240,7 @@ const sections: Section[] = [
     description:
       'A record of every group change to a schedule — what it did, who did it and when.',
     items: [
-      'Open History in the schedule toolbar',
+      'Open Plan tools → History in the schedule toolbar',
       'Each entry shows who, when, and what changed, before → after (e.g. "Build Sprint 1: start 12 Oct → 19 Oct")',
       'Only the most recent change can be undone, and only until something else in the plan changes',
       'Deleted tasks (one or many, from anywhere in the plan) come back exactly as they were — with their links, booked hours and comments',
@@ -543,7 +543,7 @@ const sections: Section[] = [
       'Team Planner without a mouse: Tab to a task and press Enter to pick the person and week',
       'Resources → Workload Heatmap: everyone\'s weekly load across all live projects',
       'While you assign someone in the task form, a warning appears if it takes them over 100% that week',
-      'Overbooked people (Gantt, Table and Kanban toolbars): marks tasks whose person is over 100% that week, with who and when',
+      'Overbooked people (switch it on in Plan tools, Gantt, Table and Kanban toolbars): marks tasks whose person is over 100% that week, with who and when',
       'Resources → Resource Histogram: hours per working day against each person\'s own day',
       'Level Resources (schedule ⋮ menu, or project → Resources → Leveling) proposes moving non-critical tasks within their spare time; nothing changes until you Apply',
       'Every person needs an email — "Placeholder email" (name@example.com) means the real one is still to add; nothing is ever sent there',

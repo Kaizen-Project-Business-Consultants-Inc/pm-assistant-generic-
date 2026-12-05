@@ -2,7 +2,7 @@
  * delete). Moved out of ScheduleTab.tsx unchanged (code health item 4, Phase 1, 2026-10-04). */
 import { useState, useRef, useEffect, useId } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { Upload, BarChart3, Save, Bot, Download, FileSpreadsheet, Trash2, MoreVertical } from 'lucide-react';
+import { Upload, BarChart3, Save, Download, FileSpreadsheet, Trash2, MoreVertical } from 'lucide-react';
 import { apiService } from '../../../services/api';
 
 // ---------------------------------------------------------------------------
@@ -24,7 +24,6 @@ export interface ScheduleOverflowMenuProps {
   showScenarioCompare: boolean;
   setShowScenarioCompare: (v: boolean) => void;
   setShowImportModal: (v: boolean) => void;
-  setShowReschedulePanel: (v: boolean) => void;
   levelingBusy: boolean;
   onLevelResources: () => void;
   exportCSV: () => void;
@@ -174,13 +173,6 @@ export function ScheduleOverflowMenu(props: ScheduleOverflowMenuProps) {
 
           {/* Automation */}
           <div className={groupLabel}>Automation</div>
-          <button
-            onClick={() => { props.setShowReschedulePanel(true); setOpen(false); }}
-            className={itemClass}
-          >
-            <Bot className="w-3.5 h-3.5 text-gray-500 dark:text-gray-400" />
-            AI Reschedule
-          </button>
           <button
             onClick={() => { props.onLevelResources(); setOpen(false); }}
             disabled={props.levelingBusy}
