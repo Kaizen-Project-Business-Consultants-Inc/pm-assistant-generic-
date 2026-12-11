@@ -1157,7 +1157,8 @@ Lessons learned surface proactively at four points in the project lifecycle:
 - **Dashboard Widget** — The "Lessons & Insights" widget (AI group, opt-in via Customize) displays trending patterns and recent lessons from the knowledge base directly on the dashboard.
 - **Project Closeout Prompt** — When a project's status is changed to "completed", a modal prompts the user to trigger an AI analysis to extract and record lessons learned from that project.
 - **Risk Creation — Similar Lessons** — In `RiskFormModal`, a collapsible panel auto-appears once the risk/issue title reaches 10+ characters, showing relevant historical lessons from past projects to inform the current entry.
-- **Project Kickoff — Relevant Lessons** — On the Overview tab of projects in "planning" status, a dismissible banner surfaces lessons from similar project types and categories to guide early decisions.
+- **Project Kickoff — Lessons from your past projects** — On the Overview tab of projects in "planning" status, one dismissible box (`PastProjectLessonsBox`) lists up to five lessons from projects of the same type, each with its impact (Positive / Negative / Neutral) and source project. No box when there are none. The separate "Lessons from Past Projects" banner that used to show at the top of a newly created project was removed in December 2026.
+- **The sample project is never a source of advice** — `findRelevantLessons` (the feed behind the Overview box, `LessonsPanel` in Sprint Planning and the Retrospective Board, the Risk form's Similar Lessons and the `apply_lesson` automation) leaves out lessons whose project is the sample (`projects.is_demo`). The Lessons Learned page still lists them.
 
 #### Severity Classification
 

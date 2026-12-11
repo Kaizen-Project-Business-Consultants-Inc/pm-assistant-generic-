@@ -172,8 +172,14 @@ export class LessonsLearnedService {
     return { totalLessons: lessons.length, byCategory, byProjectType, byImpact, recentLessons, patterns };
   }
 
+  /**
+   * Lessons offered as advice (project Overview box, sprint panels, risk form, the apply_lesson
+   * automation). The sample project's lessons are never offered: they are not this company's
+   * experience. They still show on the Lessons Learned page, which lists everything.
+   */
   async findRelevantLessons(projectType?: string, category?: string, limit = 5): Promise<LessonLearned[]> {
-    let sql = 'SELECT * FROM lessons_learned WHERE status = ? AND confidence >= 60';
+    let sql = 'SELECT * FROM lessons_learned WHERE status = ? AND confidence >= 60'
+      + ' AND NOT EXISTS (SELECT 1 FROM projects p WHERE p.id = lessons_learned.project_id AND p.is_demo = 1)';
     const params: any[] = ['approved'];
     if (projectType) { sql += ' AND project_type = ?'; params.push(projectType); }
     if (category) { sql += ' AND category = ?'; params.push(category); }

@@ -386,6 +386,7 @@ const sections: Section[] = [
       'AI pattern analysis to surface recurring themes',
       'Filter by project, category, or time period',
       'Share insights across teams to prevent repeated mistakes',
+      'A project in Planning shows one box on its Overview, "Lessons from your past projects", with your own company\'s lessons only (never the sample project\'s); no box when there are none',
     ],
   },
   {

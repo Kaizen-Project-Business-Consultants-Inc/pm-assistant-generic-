@@ -186,6 +186,15 @@ describe('LessonsLearnedService', () => {
       );
     });
 
+    it('never offers the sample project\'s lessons', async () => {
+      mockQuery.mockResolvedValueOnce([]);
+      await service.findRelevantLessons('it');
+      const sql = String(mockQuery.mock.calls.at(-1)![0]);
+      expect(sql).toContain('NOT EXISTS (SELECT 1 FROM projects p WHERE p.id = lessons_learned.project_id AND p.is_demo = 1)');
+      // the sample filter sits before the optional filters, so the parameters keep their order
+      expect(sql.indexOf('NOT EXISTS')).toBeLessThan(sql.indexOf('project_type = ?'));
+    });
+
     it('returns approved lessons when no filters', async () => {
       mockQuery.mockResolvedValueOnce([]);
       await service.findRelevantLessons();

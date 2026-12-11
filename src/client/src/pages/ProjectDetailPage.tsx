@@ -116,13 +116,6 @@ export function ProjectDetailPage() {
   const [showEditProject, setShowEditProject] = useState(false);
   const location = useLocation();
   const isNewProject = !!(location.state as any)?.showReadiness;
-  const [showLessonsBanner, setShowLessonsBanner] = useState(false);
-
-  // Show lessons banner only on first visit after project creation
-  useEffect(() => {
-    if (isNewProject) setShowLessonsBanner(true);
-  }, [isNewProject]);
-
   const { user } = useAuthStore();
   // Project Manager/Owner (or admin/PMO) of THIS project — not the organisation role
   const { canEdit: canEditStatus, isManager, loaded: roleLoaded, acting: coveringNow, coverUntil } = useProjectRole(id);
@@ -224,15 +217,6 @@ export function ProjectDetailPage() {
   const { data: membersForSetup } = useQuery<{ members?: Array<{ role?: string }> }>({ queryKey: ['project-members', id], queryFn: () => apiService.getProjectMembers(id!), enabled: !!id && canEditStatus && seeded(['project-members', id]), staleTime: 120_000 });
   // people added to do the work: the team list, or members other than those running the project
   const setupTeamCount = (teamPoolData?.team?.length ?? 0) + (membersForSetup?.members ?? []).filter(m => m.role !== 'owner' && m.role !== 'manager').length;
-
-  // Proactive lessons — fetch relevant lessons when a new project is created
-  const { data: projectLessonsData } = useQuery({
-    queryKey: ['project-lessons', project?.name],
-    queryFn: () => apiService.getRelevantLessons(),
-    enabled: showLessonsBanner && !!project,
-    staleTime: 300_000,
-  });
-  const projectLessons = (projectLessonsData?.lessons || []).slice(0, 5);
 
   // Sprint count for readiness bar (agile/hybrid)
   const methodology: Methodology = (project?.methodology || 'waterfall') as Methodology;
@@ -670,44 +654,6 @@ export function ProjectDetailPage() {
 
       <ChooseTeamDialog projectId={id!} projectName={project.name} isOpen={chooseTeamOpen}
         quietIfNobody={!askedFromCard} onClose={closeChooseTeam} />
-
-      {/* Proactive Lessons Banner — shown after project creation */}
-      {showLessonsBanner && projectLessons.length > 0 && (
-        <div className="rounded-lg border border-amber-200 dark:border-amber-800 bg-amber-50 dark:bg-amber-900/20 p-4">
-          <div className="flex items-start justify-between gap-3 mb-3">
-            <div className="flex items-center gap-2">
-              <BookOpen className="w-4 h-4 text-amber-600 dark:text-amber-400 flex-shrink-0" />
-              <h3 className="text-sm font-semibold text-amber-800 dark:text-amber-300">Lessons from Past Projects</h3>
-            </div>
-            <button
-              onClick={() => setShowLessonsBanner(false)}
-              className="p-1 rounded hover:bg-amber-200/50 dark:hover:bg-amber-800/50 text-amber-500 hover:text-amber-700 transition-colors"
-              aria-label="Dismiss lessons"
-            >
-              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg>
-            </button>
-          </div>
-          <div className="space-y-2">
-            {projectLessons.map((lesson: any) => (
-              <div key={lesson.id} className="px-3 py-2 rounded-md bg-white dark:bg-gray-800 border border-amber-100 dark:border-amber-900/30">
-                <div className="flex items-start gap-2">
-                  <span className={`mt-0.5 flex-shrink-0 w-2 h-2 rounded-full ${lesson.impact === 'negative' ? 'bg-red-400' : lesson.impact === 'positive' ? 'bg-green-400' : 'bg-gray-400'}`} aria-hidden="true" title={lesson.impact} />
-                  <span className="sr-only">{lesson.impact} impact:</span>
-                  <div className="min-w-0">
-                    <p className="text-sm font-medium text-gray-800 dark:text-gray-200">{lesson.title}</p>
-                    {lesson.recommendation && (
-                      <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">{lesson.recommendation}</p>
-                    )}
-                    {lesson.projectName && (
-                      <p className="text-xs text-gray-500 mt-0.5">From: {lesson.projectName}</p>
-                    )}
-                  </div>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
 
       {/* Tabs */}
       <div className="border-b border-gray-200 dark:border-gray-700">

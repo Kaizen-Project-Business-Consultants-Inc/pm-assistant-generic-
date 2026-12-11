@@ -1,5 +1,12 @@
 # Recent changes and open items (rolling log — newest first)
 
+## 2026-12-11 — One lessons box on the project Overview; the sample is never advice (Group 5)
+- New `components/lessons/PastProjectLessonsBox.tsx` on the Overview tab (Planning projects): "Lessons from your past projects", up to five, impact in words + source project, dismissible, nothing when empty. Removes: the "Lessons from Past Projects" banner shown at the top of `ProjectDetailPage` after creating a project (its state, query and markup) and the inline "Lessons from Similar Projects" block in `OverviewTab.tsx`.
+- `LessonsLearnedService.findRelevantLessons` leaves out lessons of the sample project (`NOT EXISTS ... projects.is_demo = 1`), so every consumer of `/lessons-learned/relevant` and the `apply_lesson` automation stops offering them: Overview box, `LessonsPanel` (Sprint Planning, Retrospective Board), `RiskFormModal`. The Lessons Learned page list is unchanged.
+- Fixed on the way: the old Overview block passed the project's free-text Category as the lesson category filter (a fixed list of 8), so a project with a Category never showed a lesson; the new box matches on project type only.
+- Not changed, noted: Suggested Mitigations (`suggestMitigations` → `getApprovedLessons` / RAG search) can still draw on sample lessons.
+- Tests: `pastProjectLessonsBox.test.tsx`, `LessonsLearnedService.test.ts` (sample filter).
+
 
 ## 2026-12-06 — Schedule toolbar tidy: Plan tools menu (Group 4)
 - New `PlanToolsMenu` (Table, Kanban, Gantt): Working calendar, History, AI Reschedule (editors only), Overbooked people (switch). Removed: the separate History / AI Reschedule / Working calendar (`WorkingCalendarButton`) buttons and the kebab's duplicate AI Reschedule. Timeline moved beside the Gantt zoom buttons; Add Task last. Under 760 px (measured on the full-width row the toolbar sits in) the menu is "More tools" and also holds Timeline and the exports. The Working calendar's ⓘ words stay as the item's description, with an 'About the working calendar' link and aria-current while its panel is open. Overbooked people remains a button only while on (its data is fetched only while on). `useMenuKeyboard` now walks `menuitemcheckbox` too. DOM snapshots refreshed; e2e History step goes through the menu (not run: needs a staging deploy). Not done vs the mock: Views not folded into More when narrow; no Review score on the button (not available cheaply); no always-on 'N people overbooked' chip (would need the all-projects workload fetched on every load).
