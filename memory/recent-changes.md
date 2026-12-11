@@ -4,7 +4,8 @@
 - New `components/lessons/PastProjectLessonsBox.tsx` on the Overview tab (Planning projects): "Lessons from your past projects", up to five, impact in words + source project, dismissible, nothing when empty. Removes: the "Lessons from Past Projects" banner shown at the top of `ProjectDetailPage` after creating a project (its state, query and markup) and the inline "Lessons from Similar Projects" block in `OverviewTab.tsx`.
 - `LessonsLearnedService.findRelevantLessons` leaves out lessons of the sample project (`NOT EXISTS ... projects.is_demo = 1`), so every consumer of `/lessons-learned/relevant` and the `apply_lesson` automation stops offering them: Overview box, `LessonsPanel` (Sprint Planning, Retrospective Board), `RiskFormModal`. The Lessons Learned page list is unchanged.
 - Fixed on the way: the old Overview block passed the project's free-text Category as the lesson category filter (a fixed list of 8), so a project with a Category never showed a lesson; the new box matches on project type only.
-- Not changed, noted: Suggested Mitigations (`suggestMitigations` → `getApprovedLessons` / RAG search) can still draw on sample lessons.
+- 2026-12-11 follow-up (user agreed): Suggested Mitigations (`getApprovedLessons`) and the similar-lessons search (`findSimilarLessons`, `/lessons-learned/similar`, the connector tool) leave the sample out too; one shared SQL condition `NOT_FROM_THE_SAMPLE`. Test: `lessonsNeverFromSample.test.ts`.
+- `scripts/prod-report.sh weblog <prod|staging>`: read-only web log lines for working out who the real visitors were (holds visitor addresses: analyse locally, delete after).
 - Tests: `pastProjectLessonsBox.test.tsx`, `LessonsLearnedService.test.ts` (sample filter).
 
 

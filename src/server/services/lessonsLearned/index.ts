@@ -74,6 +74,9 @@ function rowToPattern(row: any): Pattern {
 
 // ── Service ───────────────────────────────────────────────────────────────
 
+/** Advice never comes from the read-only sample project: its lessons are examples, not this company's experience. */
+const NOT_FROM_THE_SAMPLE = 'NOT EXISTS (SELECT 1 FROM projects p WHERE p.id = lessons_learned.project_id AND p.is_demo = 1)';
+
 export class LessonsLearnedService {
   async persistLesson(lesson: LessonLearned): Promise<void> {
     await this.persistLessons([lesson]);
@@ -178,8 +181,7 @@ export class LessonsLearnedService {
    * experience. They still show on the Lessons Learned page, which lists everything.
    */
   async findRelevantLessons(projectType?: string, category?: string, limit = 5): Promise<LessonLearned[]> {
-    let sql = 'SELECT * FROM lessons_learned WHERE status = ? AND confidence >= 60'
-      + ' AND NOT EXISTS (SELECT 1 FROM projects p WHERE p.id = lessons_learned.project_id AND p.is_demo = 1)';
+    let sql = `SELECT * FROM lessons_learned WHERE status = ? AND confidence >= 60 AND ${NOT_FROM_THE_SAMPLE}`;
     const params: any[] = ['approved'];
     if (projectType) { sql += ' AND project_type = ?'; params.push(projectType); }
     if (category) { sql += ' AND category = ?'; params.push(category); }
@@ -189,10 +191,14 @@ export class LessonsLearnedService {
     return rows.map(rowToLesson);
   }
 
+  /** Lessons close in meaning to a text (Suggested Mitigations, /similar). Never the sample project's. */
   async findSimilarLessons(query: string, topK?: number): Promise<LessonLearned[]> {
     if (!ragService.isAvailable()) return [];
     const results = await ragService.search(query, { documentType: 'lesson', topK });
-    return results.filter((r) => r.document !== null).map((r) => r.document as LessonLearned);
+    const lessons = results.filter((r) => r.document !== null).map((r) => r.document as LessonLearned);
+    if (lessons.length === 0) return lessons;
+    const sample = new Set((await databaseService.query<{ id: string }>('SELECT id FROM projects WHERE is_demo = 1')).map((r) => r.id));
+    return sample.size === 0 ? lessons : lessons.filter((l) => !sample.has(l.projectId));
   }
 
   async detectPatterns(_userId?: string): Promise<Pattern[]> {
@@ -306,10 +312,10 @@ export class LessonsLearnedService {
     return Number(rows[0]?.cnt ?? 0);
   }
 
-  /** Returns approved lessons only, capped at 15 for AI/pattern operations */
+  /** Approved lessons for Suggested Mitigations, capped at 15. Never the sample project's. */
   private async getApprovedLessons(): Promise<LessonLearned[]> {
     const rows = await databaseService.query<any>(
-      'SELECT * FROM lessons_learned WHERE status = ? ORDER BY confidence DESC, created_at DESC LIMIT 15',
+      `SELECT * FROM lessons_learned WHERE status = ? AND ${NOT_FROM_THE_SAMPLE} ORDER BY confidence DESC, created_at DESC LIMIT 15`,
       ['approved'],
     );
     return rows.map(rowToLesson);

@@ -8,6 +8,7 @@
 #   bash scripts/prod-report.sh activity <prod|staging>   projects / schedules / tasks each company has
 #   bash scripts/prod-report.sh funnel   <prod|staging>   home, pricing and sign-up page visitors vs sign-ups sent
 #   bash scripts/prod-report.sh emails   <prod|staging> [words]   emails Resend sent, with delivery status
+#   bash scripts/prod-report.sh weblog   <prod|staging>   web server log lines (pages and scripts) for visitor analysis; LARGE (about 2 weeks), send it to a file
 #   bash scripts/prod-report.sh errors   <prod|staging>   app errors in the last 24 hours
 #   bash scripts/prod-report.sh logs     <prod|staging> <words> [since]   app log lines containing <words>
 set -euo pipefail
@@ -71,6 +72,11 @@ case "$REPORT" in
       \$1==\"/api/v1/auth/register\" && \$2==\"\\\"POST\" {post[\$4]=1}
       END {n=0; for (k in home) n++; print \"home page visitors:\", n; n=0; for (k in price) n++; print \"pricing page visitors:\", n;
            n=0; for (k in reg) n++; print \"sign-up page visitors:\", n; n=0; for (k in post) n++; print \"sign-up form sent:\", n}'; sudo ls -l --time-style=+%F /var/log/nginx/ | awk '/access/{print \$6, \$7}' | head -3" ;;
+  weblog)
+    # The web server's access log lines for pages and scripts (no images or fonts), ~2 weeks, for working out
+    # who the real visitors were and where they stopped. Read-only. One-time links (email confirm, password reset)
+    # are blanked so the output holds no secret; it still holds visitor addresses: keep it local, delete after.
+    REMOTE="sudo sh -c 'zcat -f /var/log/nginx/access.log*' | grep -v -E '[.](png|jpe?g|svg|ico|webp|woff2?|map|css)([?][^ ]*)? HTTP' | sed -E 's/(token|code|key|secret|password)=[^ &\"]*/\\1=REDACTED/g'" ;;
   errors)
     REMOTE="sudo journalctl -u pm-app --since '24 hours ago' --no-pager | grep -E '\"level\":\"error\"|\"level\":50' | cut -c1-400 | tail -100" ;;
   logs)
@@ -79,7 +85,7 @@ case "$REPORT" in
     [[ "$WORDS" =~ ^[A-Za-z0-9\ ._/@:-]+$ ]] || { echo "logs needs plain words (letters, digits, space . _ / @ : -)" >&2; exit 1; }
     [[ "$SINCE" =~ ^[A-Za-z0-9\ :-]+$ ]] || { echo "since must look like '7 days ago' or 2026-09-01" >&2; exit 1; }
     REMOTE="sudo journalctl -u pm-app --since '$SINCE' --no-pager | grep -iF -- '$WORDS' | cut -c1-400 | tail -200" ;;
-  *) sed -n '6,12p' "$0" >&2; exit 1 ;;
+  *) sed -n '6,13p' "$0" >&2; exit 1 ;;
 esac
 
 ssh -i ~/.ssh/"ssh-key-2026-07-08 (1).key" -o ConnectTimeout=15 "ubuntu@$HOST" "$REMOTE" 2>&1 | { grep -v 'Deprecated program name' || true; }
