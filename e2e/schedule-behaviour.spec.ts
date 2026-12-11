@@ -2,7 +2,7 @@ import { test, expect, Page, Browser, BrowserContext } from '@playwright/test';
 import path from 'path';
 import { STAGING_URL, STAGING_USER } from './staging-helpers';
 import { STORAGE_STATE } from './staging-auth.setup';
-import { api } from './qa-data';
+import { api, closeAssistantPanel } from './qa-data';
 import {
   ApiTask, FIXED_NOW, TIMEZONE, ymd, getTasks, taskByName, expectTask, openSchedule, waitForRows,
   ganttGrid, ganttRows, ganttRow, ganttHeaders, ganttCell, ganttBar,
@@ -63,6 +63,7 @@ async function apiContext(browser: Browser) {
   const p = await c.newPage();
   const r = await p.request.post('/api/v1/auth/login', { data: STAGING_USER });
   expect(r.status(), 'QA PM signs in').toBeLessThan(300);
+  await closeAssistantPanel(p);
   await c.storageState({ path: OWN_STATE });
   return { c, p };
 }

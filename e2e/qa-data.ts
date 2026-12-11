@@ -33,7 +33,17 @@ export async function signedIn(browser: Browser, creds: { username: string; pass
   await page.fill('#password', creds.password);
   await page.getByRole('button', { name: 'Sign in' }).click();
   await page.waitForURL(u => !u.pathname.startsWith('/login'), { timeout: 30_000 });
+  await closeAssistantPanel(page);
   return page;
+}
+
+/**
+ * The assistant side panel is a saved preference: a spec that opens it leaves it open for the
+ * account, and every later spec then runs 380px narrower (Table and Gantt screenshots came out
+ * 932px wide, the Team Planner drag missed its drop, 2026-12-10/11). Every sign-in starts closed.
+ */
+export async function closeAssistantPanel(page: Page) {
+  await page.request.put('/api/v1/users/me/view-preferences', { data: { aiPanelOpen: false } }).catch(() => {});
 }
 
 export async function api<T = any>(page: Page, method: 'get' | 'post' | 'put' | 'delete', url: string, data?: unknown): Promise<T> {
