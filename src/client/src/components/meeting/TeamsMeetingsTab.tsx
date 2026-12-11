@@ -284,7 +284,7 @@ export const TeamsMeetingsTab: React.FC<Props> = ({ projectId, schedules, schedu
                   <td className="py-2 pr-4 text-gray-500 dark:text-gray-400 whitespace-nowrap tabular-nums">{when(m.start)}</td>
                   <td className="py-2 pr-4">
                     {m.transcript === 'ready' && (m.analysisId
-                      ? <span className={`${pill} bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300`}>Already analyzed</span>
+                      ? <span className={`${pill} bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300`}>Already analysed</span>
                       : <span className={`${pill} bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-400`}>Ready</span>)}
                     {m.transcript === 'none' && <span className={`${pill} bg-amber-100 dark:bg-amber-900/30 text-amber-800 dark:text-amber-300`}>No transcript</span>}
                     {m.transcript === 'not_allowed' && <span className={`${pill} bg-amber-100 dark:bg-amber-900/30 text-amber-800 dark:text-amber-300`}>Not allowed — ask the organizer</span>}

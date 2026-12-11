@@ -1917,7 +1917,7 @@ Choose the **project** and its **schedule** first — the schedule is picked for
 Kovarti reads the transcript Teams made of a meeting. It never joins or records a meeting. Only the project's PM sees this tab.
 
 1. **Connect once.** Open **From Teams** and click **Connect Teams**, then sign in with your Microsoft work account. Most companies need their IT admin to approve Kovarti one time: if Microsoft says you need approval, click **Copy link for your IT admin** and send them the link. After they approve, click Connect Teams again.
-2. **Pick the meeting.** The tab lists your Teams meetings from the last 30 days. **Ready** means Teams has a transcript; **No transcript** means nobody switched on transcription during the meeting (in Teams: **More → Record and transcribe → Start transcription**); **Not allowed** usually means only the meeting organizer can share it. **Already analyzed** meetings can be analyzed again.
+2. **Pick the meeting.** The tab lists your Teams meetings from the last 30 days. **Ready** means Teams has a transcript; **No transcript** means nobody switched on transcription during the meeting (in Teams: **More → Record and transcribe → Start transcription**); **Not allowed** usually means only the meeting organizer can share it. **Already analysed** meetings can be analysed again.
 3. **Check who's who.** Kovarti matches each speaker to a project member by name, or by the email on the meeting invite. Choose for anyone it couldn't match (an outside guest or a meeting room is "Not a project member"). Kovarti remembers your choices for the next meeting.
 4. **Choose the schedule and click Analyze meeting.** You get the usual results, and each action item, decision and risk shows who said it and when (for example "Dev Patel at 0:12:41"), so owners are filled in for you. Nothing changes in the project until you click Send to RAID or Apply.
 
@@ -2995,10 +2995,10 @@ If a save is refused (for example a required field is missing), the reason appea
 You can import tasks into any schedule from a CSV, Excel, or Microsoft Project XML file without entering them one by one.
 
 1. Open a schedule and click **Import** in the toolbar.
-2. Either **drag-and-drop** a `.csv`, `.xlsx`, `.xls`, or `.xml` file into the upload area or **paste CSV text** directly. Maximum file size is **5MB**.
+2. Either **drag-and-drop** a `.csv`, `.xlsx`, `.xls`, or `.xml` file into the upload area or **paste CSV text** directly. Maximum file size is **5 MB**. You can also drop a **PDF, Word or text** document: AI reads it and suggests tasks, shown as a list with tick boxes. Untick any you don't want and change a name or length before you click Import; nothing is added until you do.
 3. For **multi-sheet Excel files**, a sheet selector dropdown appears — choose which sheet to import.
 4. For **CSV/Excel files**, the **Column Mapping** step lets you match each column to a task field (name, start date, end date, estimated days, status, priority, assignee). Required: name. The **Preview** table shows parsed rows with validation warnings highlighted.
-5. For **Microsoft Project XML (.xml)** files (MSPDI format), tasks are parsed automatically — no column mapping needed. The importer extracts task names, dates, durations, outline levels (hierarchy), percent complete, and predecessor links (FS/SS/FF/SF with lag). Tasks are created with their hierarchy preserved, and dependencies are wired up automatically. Maximum 500 tasks per import.
+5. For **Microsoft Project XML (.xml)** files (MSPDI format): a `.mpp` file can't be uploaded, so in Project choose **File → Save As**, pick **XML Format (*.xml)**, and import that file. Tasks are parsed automatically — no column mapping needed. The importer extracts task names, dates, durations, outline levels (hierarchy), percent complete, and predecessor links (FS/SS/FF/SF with lag). Tasks are created with their hierarchy preserved, and dependencies are wired up automatically. Maximum 500 tasks per import.
 6. Click **Import** to create all valid tasks. A summary shows how many rows were imported and any rows skipped due to errors.
 
 **Duplicate detection:** If a task with the same name and start date already exists in the schedule, the row is skipped and reported as a duplicate.

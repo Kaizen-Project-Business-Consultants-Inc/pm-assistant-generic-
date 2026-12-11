@@ -248,9 +248,10 @@ export function ImportModal({ isOpen, onClose, scheduleId, projectId, onOpenRevi
   };
 
   const handleFile = (file: File) => {
+    setError('');
     const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5MB
     if (file.size > MAX_FILE_SIZE) {
-      setError(`File too large (${(file.size / 1024 / 1024).toFixed(1)}MB). Maximum is 5MB.`);
+      setError(`File too large (${(file.size / 1024 / 1024).toFixed(1)}MB). Maximum is 5 MB.`);
       return;
     }
 
@@ -460,8 +461,8 @@ export function ImportModal({ isOpen, onClose, scheduleId, projectId, onOpenRevi
               {extracting && (
                 <div className="flex flex-col items-center justify-center gap-3 p-8">
                   <div className="animate-spin rounded-full h-8 w-8 border-2 border-purple-500 border-t-transparent" />
-                  <p className="text-sm text-gray-600 dark:text-gray-400">Analyzing <span className="font-medium">{docFileName}</span>...</p>
-                  <p className="text-xs text-gray-500 dark:text-gray-400">AI is extracting tasks from your document</p>
+                  <p className="text-sm text-gray-600 dark:text-gray-400">Analysing <span className="font-medium">{docFileName}</span>...</p>
+                  <p className="text-xs text-gray-500 dark:text-gray-400">AI is reading your document and suggesting tasks</p>
                 </div>
               )}
 
@@ -607,11 +608,12 @@ export function ImportModal({ isOpen, onClose, scheduleId, projectId, onOpenRevi
                     }`}
                   >
                     <Upload size={32} className="text-gray-500 dark:text-gray-400" />
-                    <p className="text-sm text-gray-600 dark:text-gray-400">Drag & drop a file here, or click to browse</p>
-                    <p className="text-xs text-gray-500 dark:text-gray-400">.csv, .xlsx, .xml, .pdf, .docx, .txt supported (max 5MB)</p>
-                    <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">PDF, Word, and text files are analyzed by AI to extract tasks automatically</p>
-                    <p className="text-xs text-gray-500 dark:text-gray-400">Using Microsoft Project? Save as XML first (File → Save As → XML), then import the .xml file here.</p>
-                    <input aria-label="Choose a file to import" ref={fileRef} type="file" accept=".csv,.xlsx,.xls,.xml,.pdf,.docx,.doc,.txt,text/csv,text/xml,application/xml,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,text/plain" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) handleFile(f); }} />
+                    <p className="text-sm text-gray-600 dark:text-gray-400">Drag and drop a file here, or click to browse</p>
+                    <p className="text-xs text-gray-500 dark:text-gray-400">File types: .csv, .xlsx, .xml, .pdf, .docx, .txt</p>
+                    <p className="text-xs text-gray-500 dark:text-gray-400">Maximum size: 5 MB</p>
+                    <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">For PDF, Word and text files, AI suggests tasks for you to review before anything is added.</p>
+                    <p className="text-xs text-gray-500 dark:text-gray-400">Using Microsoft Project? A .mpp file can&rsquo;t be uploaded. In Project choose File → Save As, pick &ldquo;XML Format (*.xml)&rdquo;, then import that .xml file here.</p>
+                    <input aria-label="Choose a file to import" ref={fileRef} type="file" accept=".csv,.xlsx,.xls,.xml,.pdf,.docx,.doc,.txt,text/csv,text/xml,application/xml,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,text/plain" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) handleFile(f); e.target.value = ''; /* so the same file can be chosen again */ }} />
                   </div>
 
                   <div id={`${a11yId}-or-paste-csv-label`} className="flex items-center gap-2 text-xs text-gray-500 dark:text-gray-400">
@@ -633,6 +635,8 @@ export function ImportModal({ isOpen, onClose, scheduleId, projectId, onOpenRevi
                   >
                     <FileText size={16} /> Parse CSV
                   </button>
+                  {/* A refused file (too large, unreadable, nothing found in it) must say so here: this step used to stay silent. */}
+                  {error && <p role="alert" className="text-sm text-red-600 dark:text-red-400">{error}</p>}
                 </>
               )}
 

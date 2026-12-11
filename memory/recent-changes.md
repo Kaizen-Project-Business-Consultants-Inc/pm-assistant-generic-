@@ -1,5 +1,8 @@
 # Recent changes and open items (rolling log — newest first)
 
+## 2026-12-11 — Import screen wording (user approved the text)
+- `ImportModal.tsx` upload box: file types and the 5 MB limit on separate lines; "AI suggests tasks for you to review before anything is added" (true: the list has tick boxes and editable name/length); Microsoft Project line says a .mpp can't be uploaded and names "XML Format (*.xml)". "Analysing", "AI is reading your document and suggesting tasks". Teams list pill "Already analysed". One behaviour fix found while testing: the first step never showed its error (a too-large or unreadable file, or a document with no tasks, did nothing visible); it now shows the message there (`role="alert"`) and clears it when another file is picked. Test: `importModalWording.test.tsx`. USER_GUIDE import section now mentions the PDF/Word/text path.
+
 ## 2026-12-11 — One lessons box on the project Overview; the sample is never advice (Group 5)
 - New `components/lessons/PastProjectLessonsBox.tsx` on the Overview tab (Planning projects): "Lessons from your past projects", up to five, impact in words + source project, dismissible, nothing when empty. Removes: the "Lessons from Past Projects" banner shown at the top of `ProjectDetailPage` after creating a project (its state, query and markup) and the inline "Lessons from Similar Projects" block in `OverviewTab.tsx`.
 - `LessonsLearnedService.findRelevantLessons` leaves out lessons of the sample project (`NOT EXISTS ... projects.is_demo = 1`), so every consumer of `/lessons-learned/relevant` and the `apply_lesson` automation stops offering them: Overview box, `LessonsPanel` (Sprint Planning, Retrospective Board), `RiskFormModal`. The Lessons Learned page list is unchanged.
