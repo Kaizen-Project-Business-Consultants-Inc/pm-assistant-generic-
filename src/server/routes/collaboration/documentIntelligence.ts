@@ -11,6 +11,7 @@ import { validateMimeType } from '../../utils/mimeValidator';
 import { projectDocumentRepository } from '../../database/ProjectDocumentRepository';
 import { documentEntityLinkRepository } from '../../database/DocumentEntityLinkRepository';
 import { documentIntelligenceService } from '../../services/DocumentIntelligenceService';
+import { isOldWordFile, OLD_WORD_MESSAGE } from '../../services/documentTextExtractor';
 import { storageConnectorService } from '../../services/StorageConnectorService';
 import { config } from '../../config';
 import logger from '../../utils/logger';
@@ -263,6 +264,10 @@ export async function documentIntelligenceRoutes(fastify: FastifyInstance) {
 
     const document = await projectDocumentRepository.findById(documentId);
     if (!document) return reply.status(404).send({ error: 'Document not found' });
+    // An old Word file is kept and can be downloaded, but cannot be read: say so before anything starts
+    if (isOldWordFile(document.contentType, document.originalFilename)) {
+      return reply.status(400).send({ error: 'This file cannot be analysed', message: OLD_WORD_MESSAGE });
+    }
     // A document from a connected storage (OneDrive, SharePoint…) isn't kept here: fetch it for the
     // analysis. An uploaded one is read from disk.
     const source = document.connectorId && document.externalId

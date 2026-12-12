@@ -45,3 +45,14 @@ describe('chunkText (RAG-1: pieces overlap)', () => {
     expect(pieces.at(-1)!.length).toBeGreaterThan(0);
   });
 });
+
+describe('old Word .doc files (2026-12-12)', () => {
+  it('are recognised by type or by name, and reading one says how to save it as .docx', async () => {
+    const { extractText, isOldWordFile, OLD_WORD_MESSAGE } = await import('../../services/documentTextExtractor');
+    expect(isOldWordFile('application/msword', 'x')).toBe(true);
+    expect(isOldWordFile('application/octet-stream', 'Plan.DOC ')).toBe(true);
+    expect(isOldWordFile('application/vnd.openxmlformats-officedocument.wordprocessingml.document', 'plan.docx')).toBe(false);
+    expect(isOldWordFile(null, 'my.doc.pdf')).toBe(false);
+    await expect(extractText(Buffer.from('x'), 'application/msword')).rejects.toThrow(OLD_WORD_MESSAGE);
+  });
+});

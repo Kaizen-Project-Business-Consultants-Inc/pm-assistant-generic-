@@ -114,6 +114,10 @@ export function AnalyseWithAI({ status, onAnalyse, isStarting, error }: {
   );
 }
 
+/** Old Word files (.doc) are stored and can be downloaded, but cannot be read for analysis (the server refuses too) */
+const isOldWordFile = (doc: { contentType?: string | null; originalFilename?: string | null }) => doc.contentType === 'application/msword'
+  || (doc.contentType !== 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' && /\.doc$/i.test((doc.originalFilename || '').trim()));
+
 function formatFileSize(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`;
   if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
@@ -329,7 +333,7 @@ export function DocumentsTab({ projectId }: DocumentsTabProps) {
             maxLength={500}
           />
         </div>
-        <p className="text-xs text-gray-500 dark:text-gray-400 mt-2">PDF, DOCX, DOC, TXT, CSV, MD (max 10MB). Documents are stored as they are — open one and click <strong>Analyse with AI</strong> for a summary, key points and links to tasks and risks.</p>
+        <p className="text-xs text-gray-500 dark:text-gray-400 mt-2">PDF, DOCX, DOC, TXT, CSV, MD (max 10MB). Documents are stored as they are — open one and click <strong>Analyse with AI</strong> for a summary, key points and links to tasks and risks. Old Word files (.doc) are stored but can’t be analysed: save as .docx for that.</p>
         {canConnect ? (
           <button
             className="mt-3 inline-flex items-center gap-2 px-4 py-2 text-sm font-medium rounded-lg border border-primary-300 dark:border-primary-600 text-primary-700 dark:text-primary-300 bg-primary-50 dark:bg-primary-900/30 hover:bg-primary-100 dark:hover:bg-primary-900/50 transition-colors"
@@ -676,7 +680,9 @@ function DetailPanel({
       </div>
 
       {/* AI analysis — only when the PM asks, and only on a plan with AI (hidden otherwise) */}
-      {canEdit && canAnalyse && <AnalyseWithAI status={doc.processingStatus} onAnalyse={onReprocess} isStarting={isReprocessing} error={analyseError} />}
+      {canEdit && canAnalyse && (isOldWordFile(doc)
+        ? <p className="rounded-lg border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 p-3 text-xs text-gray-600 dark:text-gray-300">Old Word files (.doc) can’t be analysed. Open it in Word, choose <strong>File → Save As</strong>, pick <strong>Word Document (*.docx)</strong>, then upload that file.</p>
+        : <AnalyseWithAI status={doc.processingStatus} onAnalyse={onReprocess} isStarting={isReprocessing} error={analyseError} />)}
 
       {/* Classification */}
       <div className="flex flex-wrap gap-1.5">

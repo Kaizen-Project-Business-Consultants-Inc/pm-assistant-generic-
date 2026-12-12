@@ -24,7 +24,7 @@ vi.mock('../../utils/mimeValidator', () => ({ validateMimeType: () => ({ valid: 
 vi.mock('fs', () => ({ default: { existsSync: () => true, mkdirSync: vi.fn(), createReadStream: vi.fn() } }));
 vi.mock('fs/promises', () => ({ default: { writeFile: vi.fn(async () => {}), access: vi.fn(), unlink: vi.fn() } }));
 const docs = vi.hoisted(() => ({
-  row: { id: 'd1', projectId: 'p1', filename: 'f.txt', originalFilename: 'notes.txt', processingStatus: 'pending', connectorId: null as string | null, externalId: null as string | null },
+  row: { id: 'd1', projectId: 'p1', filename: 'f.txt', originalFilename: 'notes.txt', contentType: 'text/plain', processingStatus: 'pending', connectorId: null as string | null, externalId: null as string | null },
 }));
 const repo = vi.hoisted(() => ({
   create: vi.fn(async () => ({ id: 'd1', projectId: 'p1', processingStatus: 'pending' })),
@@ -59,7 +59,7 @@ describe('project documents: AI analysis waits for a click', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     who.feature = true;
-    docs.row = { ...docs.row, processingStatus: 'pending', connectorId: null, externalId: null };
+    docs.row = { ...docs.row, originalFilename: 'notes.txt', contentType: 'text/plain', processingStatus: 'pending', connectorId: null, externalId: null };
   });
 
   it('upload stores the document and makes no AI call', async () => {
@@ -115,6 +115,20 @@ describe('project documents: AI analysis waits for a click', () => {
     expect([a.statusCode, b.statusCode].sort()).toEqual([200, 409]);
     expect(ai.processDocument).toHaveBeenCalledTimes(1);
     repo.claimForAnalysis.mockImplementation(async () => true);
+  });
+
+  it('an old Word .doc file is refused with how to save it as .docx, and nothing starts (2026-12-12)', async () => {
+    for (const row of [{ originalFilename: 'Charter.DOC' }, { originalFilename: 'charter', contentType: 'application/msword' }]) {
+      docs.row = { ...docs.row, ...row };
+      const res = await app.inject({ method: 'POST', url: '/api/v1/projects/p1/documents/d1/reprocess' });
+      expect(res.statusCode).toBe(400);
+      expect(res.json().message).toMatch(/Old Word files \(\.doc\) can’t be analysed.*Save As.*\.docx/);
+    }
+    expect(repo.claimForAnalysis).not.toHaveBeenCalled();
+    expect(ai.processDocument).not.toHaveBeenCalled();
+    // a .docx someone renamed .doc can be read: its type says what it is
+    docs.row = { ...docs.row, originalFilename: 'renamed.doc', contentType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' };
+    expect((await app.inject({ method: 'POST', url: '/api/v1/projects/p1/documents/d1/reprocess' })).statusCode).toBe(200);
   });
 
   it('an analysis stuck for over 10 minutes shows as failed and can be analysed again', async () => {

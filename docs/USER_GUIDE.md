@@ -4306,7 +4306,7 @@ Upload and manage project documents. When you ask for it, AI classifies and summ
 ### Uploading Documents
 - **Drag & drop** files onto the upload area, or click **Choose files**
 - If a file can't be uploaded, the message says why — for example "This is too big to send. Files can be up to 10 MB." Choosing the same file again after a failure works.
-- Supported formats: PDF, DOCX, DOC, TXT, CSV, MD (max 10MB each)
+- Supported formats: PDF, DOCX, DOC, TXT, CSV, MD (max 10MB each). An old Word file (.doc) is stored and can be downloaded, but it can't be analysed: for that, open it in Word, choose **File → Save As**, pick **Word Document (*.docx)**, and upload that file.
 - Optionally enter a **description** before uploading (e.g., "vendor response for LMS phase 2")
 - Multiple files can be uploaded at once (hold Ctrl/Cmd)
 - Uploading only stores the document. **AI does nothing until you ask** (since October 2026): open the document and click **Analyse with AI** (see below). Until then the list shows a clock icon ("Not analysed yet").
@@ -4318,7 +4318,7 @@ Upload and manage project documents. When you ask for it, AI classifies and summ
 - **Descriptions** — add a short description to any document for easy identification
 
 ### Analyse with AI
-Open a document and click **Analyse with AI** in its panel (the project's Manager or Owner, on a plan with AI; it uses your AI allowance). It takes about 15–30 seconds: the button shows **Analysing…** and the results appear by themselves. Afterwards the button reads **Analyse again with AI**. If an analysis hasn't finished after 10 minutes it shows as failed and you can run it again. On a plan without AI the button isn't shown. Team members and viewers don't see the button; they see the results once a PM has run it.
+Open a document and click **Analyse with AI** in its panel (the project's Manager or Owner, on a plan with AI; it uses your AI allowance). It takes about 15–30 seconds: the button shows **Analysing…** and the results appear by themselves. Afterwards the button reads **Analyse again with AI**. If an analysis hasn't finished after 10 minutes it shows as failed and you can run it again. On a plan without AI the button isn't shown. For an old Word file (.doc) there is no button, only a note saying how to save it as .docx (since December 2026; the analysis used to start and fail). Team members and viewers don't see the button; they see the results once a PM has run it.
 
 ### Viewing Document Details
 Click any document in the list to open the detail panel on the right:

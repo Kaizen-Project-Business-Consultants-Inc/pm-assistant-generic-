@@ -13,7 +13,7 @@ const api = vi.hoisted(() => ({
   getProjectDocuments: vi.fn(async () => ({ canAnalyse: role.aiOnPlan, documents: [{ id: 'd1', projectId: 'p1', originalFilename: 'charter.pdf', processingStatus: 'pending', fileSize: 2048, tags: [] }] })),
   getProjectDocumentFolders: vi.fn(async () => ({ folders: [] })),
   searchProjectDocuments: vi.fn(async () => ({ results: [] })),
-  getProjectDocument: vi.fn(async () => ({ document: { id: 'd1', projectId: 'p1', originalFilename: 'charter.pdf', processingStatus: 'pending', fileSize: 2048, createdAt: '2026-10-11', tags: [] }, entityLinks: [] })),
+  getProjectDocument: vi.fn(async () => ({ document: { id: 'd1', projectId: 'p1', originalFilename: 'charter.pdf', contentType: 'application/pdf', processingStatus: 'pending', fileSize: 2048, createdAt: '2026-10-11', tags: [] }, entityLinks: [] })),
   listStorageConnectors: vi.fn(async () => ({ connectors: [] })),
   reprocessProjectDocument: vi.fn(async () => ({ success: true })),
   uploadProjectDocument: vi.fn(async () => ({ document: { id: 'd2' } })),
@@ -69,5 +69,14 @@ describe('Documents — Analyse with AI', () => {
     expect((screen.getByRole('button', { name: 'Analysing…' }) as HTMLButtonElement).disabled).toBe(true);
     rerender(<AnalyseWithAI status="pending" onAnalyse={() => {}} isStarting={false} error="This is part of Kovarti's paid plans." />);
     expect(screen.getByRole('alert').textContent).toMatch(/paid plans/);
+  });
+
+  it('an old Word .doc file: a note says how to save it as .docx, and there is no Analyse button (2026-12-12)', async () => {
+    api.getProjectDocument.mockResolvedValueOnce({ document: { id: 'd1', projectId: 'p1', originalFilename: 'charter', contentType: 'application/msword', processingStatus: 'pending', fileSize: 2048, createdAt: '2026-10-11', tags: [] }, entityLinks: [] }); // by type: a synced file may have no .doc in its name
+    renderTab();
+    expect(await screen.findByText(/Old Word files \(\.doc\) are stored but can’t be analysed/)).toBeTruthy(); // the upload hint
+    fireEvent.click(await screen.findByText('charter.pdf'));
+    expect(await screen.findByText(/Old Word files \(\.doc\) can’t be analysed/)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /Analyse/ })).toBeNull();
   });
 });

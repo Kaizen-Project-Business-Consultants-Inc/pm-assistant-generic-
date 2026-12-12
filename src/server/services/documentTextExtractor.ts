@@ -3,6 +3,17 @@ import logger from '../utils/logger';
 const MAX_TEXT_LENGTH = 100_000;
 
 /**
+ * Old Word files (.doc, before 2007) can be stored and downloaded but not read: the Word reader
+ * only reads .docx. Until 2026-12-12 "Analyse with AI" on one failed with the reader's raw error.
+ */
+export const OLD_WORD_MESSAGE = 'Old Word files (.doc) can’t be analysed. Open it in Word, choose File → Save As, pick “Word Document (*.docx)”, then upload that file.';
+const DOCX_TYPE = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+/** By type; by a name ending .doc only when the type doesn't say it is really a .docx (a renamed .docx can be read) */
+export function isOldWordFile(contentType: string | null | undefined, filename: string | null | undefined): boolean {
+  return contentType === 'application/msword' || (contentType !== DOCX_TYPE && /\.doc$/i.test((filename || '').trim()));
+}
+
+/**
  * Extract text from a document buffer based on MIME type.
  */
 export async function extractText(buffer: Buffer, mimeType: string): Promise<string> {
@@ -12,10 +23,9 @@ export async function extractText(buffer: Buffer, mimeType: string): Promise<str
     const pdfParse = require('pdf-parse');
     const pdfData = await pdfParse(buffer);
     text = pdfData.text;
-  } else if (
-    mimeType === 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' ||
-    mimeType === 'application/msword'
-  ) {
+  } else if (mimeType === 'application/msword') {
+    throw new Error(OLD_WORD_MESSAGE);
+  } else if (mimeType === DOCX_TYPE) {
     const mammoth = await import('mammoth');
     const result = await mammoth.extractRawText({ buffer });
     text = result.value;

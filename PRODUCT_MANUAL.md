@@ -4943,7 +4943,7 @@ A document hub for each project. On request (a click — never on upload or sync
 ### Upload & Processing
 
 - **Upload area:** Drag-and-drop or file picker on the Doc Intelligence tab (accessible via the overflow/More menu on project detail)
-- **Supported formats:** PDF, DOCX, DOC, TXT, CSV, MD (max 10MB per file)
+- **Supported formats:** PDF, DOCX, DOC, TXT, CSV, MD (max 10MB per file). Old Word .doc files are stored and downloadable but cannot be analysed (the Word reader reads .docx only): the panel shows a note instead of **Analyse with AI**, and the server refuses the analysis with the same message (2026-12-12).
 - **Multiple file upload:** Hold Ctrl/Cmd to select multiple files
 - **Optional description:** Enter a short description before uploading to help identify the document later
 - **Upload stores only.** No AI runs on upload (audit 2, M1, 2026-10-11: the rule is AI only when a person asks). The document shows "Not analysed yet" (clock icon).
