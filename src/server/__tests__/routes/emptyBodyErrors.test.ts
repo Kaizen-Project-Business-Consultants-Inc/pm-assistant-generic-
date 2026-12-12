@@ -292,6 +292,22 @@ describe('more routes answer an empty, partial or non-upload body with a clear 4
     expect(ok.json().html).toContain('Alpha');
   });
 
+  it('schedule import refuses an old Word file (.doc) and says how to convert it (2026-12-12)', async () => {
+    vi.mocked(scheduleService.findById).mockResolvedValue({ id: ID, projectId: 'p1' } as any);
+    const aiWas = config.AI_ENABLED;
+    (config as any).AI_ENABLED = true;
+    try {
+      const boundary = '----kovartiTest';
+      const body = `--${boundary}\r\nContent-Disposition: form-data; name="file"; filename="Plan.DOC"\r\nContent-Type: application/msword\r\n\r\nold word bytes\r\n--${boundary}--\r\n`;
+      const res = await send('POST', `/api/v1/schedules/${ID}/import-document`, body, { 'content-type': `multipart/form-data; boundary=${boundary}` });
+      expect4xx(res);
+      expect(res.json().message).toContain('Old Word files (.doc) can’t be read');
+      expect(res.json().message).toContain('Word Document (*.docx)');
+    } finally {
+      (config as any).AI_ENABLED = aiWas;
+    }
+  });
+
   it('upload routes sent JSON or nothing -> 400 "Send the file as a form upload"', async () => {
     attachments.getById.mockResolvedValue({ id: 'a1', entityType: 'goal', entityId: 'g1' });
     vi.mocked(scheduleService.findById).mockResolvedValue({ id: ID, projectId: 'p1' } as any);

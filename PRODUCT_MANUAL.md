@@ -2901,7 +2901,7 @@ Schedule Review is a deterministic quality check that tells a PM whether a sched
 | R17 | Leads and lags over 10 days | Low |
 | R18 / R19 | No baseline / baseline drift | Medium / Info |
 | R21 | Over-allocated owner (from resource leveling) | Medium |
-| R22 | Spreadsheet leftovers: legend words, cell references; since 1.10 also a heading named only by a 2–3 capital-letter code ("PG") — real phase acronyms (UAT, SIT, QA, PMO, IT, ERP, CRM, API…) are not flagged, and leaves keep the older checks | Low |
+| R22 | Spreadsheet leftovers: legend words, cell references; since 1.10 also a heading named only by a 2–3 capital-letter code ("PG") — real phase acronyms (UAT, SIT, QA, PMO, IT, ERP, CRM, API…) are not flagged, and leaves keep the older checks. People (1.13: also a name that is only a status or placeholder word; since 1.14 only people named on a task in this plan, and a name counts only when the whole of it, or its tail after + or &, is a cell reference, or it ends in a range ("Sam D9:D27"), in capitals or not, so "Riley K9" is a person and a person called just "Dev1" is flagged) | Low |
 | R23 | Flat hierarchy (more than 15 tasks, no phases) | Low |
 | R24 | Stale in-progress task (14+ days untouched) | Low |
 | R25 / R26 / R27 | Phase without children / duplicate task name / no description | Medium / Medium / Info |

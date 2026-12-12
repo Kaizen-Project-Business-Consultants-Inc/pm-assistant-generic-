@@ -33,4 +33,13 @@ describe('ImportModal wording', () => {
     fireEvent.change(screen.getByLabelText('Choose a file to import'), { target: { files: [big] } });
     expect(screen.getByRole('alert').textContent).toBe('File too large (5.0MB). Maximum is 5 MB.');
   });
+
+  it('does not offer old Word files (.doc), and says how to convert one that is dropped in anyway (2026-12-12)', () => {
+    show();
+    const picker = screen.getByLabelText('Choose a file to import') as HTMLInputElement;
+    expect(picker.accept.split(',')).not.toContain('.doc');
+    expect(picker.accept.split(',')).toContain('.docx');
+    fireEvent.change(picker, { target: { files: [new File(['x'], 'Plan.DOC', { type: 'application/msword' })] } });
+    expect(screen.getByRole('alert').textContent).toBe('Old Word files (.doc) can’t be read. Open it in Word, choose File → Save As, pick “Word Document (*.docx)”, then import that file.');
+  });
 });

@@ -8,7 +8,7 @@
  * where one exists.
  */
 
-import { isNotAPerson } from '../../utils/importHeuristics';
+import { isNotAPerson, cleanAssignee } from '../../utils/importHeuristics';
 import { profileFor, matchesAny, type DomainProfile } from './domainProfiles';
 import { type IsWorking, weekdaysOnly, workingDaysAfter } from '../../utils/workingDays';
 import { isPlaceholderEmail } from '../../utils/placeholderEmail';
@@ -16,7 +16,8 @@ import { groupBy } from '../../utils/groupBy';
 import { isActiveWork, TASK_STATUS_LABEL } from '../../constants/taskStatus';
 
 // 1.13: R22 also flags a resource named like a status or placeholder word (TBD, Unassigned, Completed…): the same words an import no longer turns into people
-export const RULES_VERSION = '1.13';
+// 1.14: R22 only looks at people named on a task in THIS plan, and judges a name the way an import does: the whole name, or its tail after + or &, is a cell reference, or it ends in a range ("Sam D9:D27"); capitals or not, as in an import, so a person called just "Dev1" counts. A real name that ends in letters and a number ("Riley K9") is a person.
+export const RULES_VERSION = '1.14';
 
 // 1.12 (2026-10-31): R42 — a task longer than one reporting period ('medium', warn only), by duration
 // AND by planned effort hours, when the project switched "Warn about tasks longer than one reporting
@@ -657,7 +658,14 @@ export function evaluateRules(input: ReviewInput): { findings: RawFinding[]; ski
     const isHeading = !!t.isSummary || (g.childrenOf.get(t.id) || []).length > 0;
     return isHeading && HEADING_CODE.test(nm) && !PHASE_ACRONYMS.has(nm);
   });
-  const suspiciousResources = resources.filter(r => CELL_REF.test(r.name) || isNotAPerson(r.name));
+  // only people on this plan: someone else's leftover in the company list is not this plan's finding (2026-12-12)
+  const onThisPlan = new Set<string>();
+  for (const t of g.all) {
+    const named = resolveResource(t.assignedTo);
+    if (named) onThisPlan.add(named.id);
+    for (const a of t.assignments || []) onThisPlan.add(a.resourceId);
+  }
+  const suspiciousResources = resources.filter(r => onThisPlan.has(r.id) && (cleanAssignee(r.name) !== r.name.trim() || isNotAPerson(r.name)));
   if (suspiciousTasks.length > 0 || suspiciousResources.length > 0) {
     const parts: string[] = [];
     if (suspiciousTasks.length) parts.push(`${plural(suspiciousTasks.length, 'task')} (${listNames(suspiciousTasks)})`);

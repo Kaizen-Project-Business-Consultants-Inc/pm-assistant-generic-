@@ -352,7 +352,7 @@ describe('R22 / R23 / R25 / R26 / R27 — hygiene', () => {
   it('R22 flags legend rows and cell references in tasks and resources', () => {
     seq = 0;
     const legend = task({ name: 'Delayed', description: 'Ahead', startDate: '2026-07-06', endDate: '2026-07-07' });
-    const { findings } = evaluateRules(input([legend, task({ name: 'Real', startDate: '2026-08-01', endDate: '2026-08-02', dependencies: [{ dependencyId: legend.id }] })], {
+    const { findings } = evaluateRules(input([legend, task({ name: 'Real', startDate: '2026-08-01', endDate: '2026-08-02', assignedTo: 'x', dependencies: [{ dependencyId: legend.id }] })], {
       resources: [{ id: 'x', name: 'DBJ & JV+D9:D27', email: '', userId: null }],
     }));
     const f = rule(findings, 'R22')[0];
@@ -362,7 +362,7 @@ describe('R22 / R23 / R25 / R26 / R27 — hygiene', () => {
 
   it('R22 (1.13) flags a resource named like a status or placeholder word, not a person whose name only contains one', () => {
     seq = 0;
-    const { findings } = evaluateRules(input([task({ name: 'Real', startDate: '2026-08-01', endDate: '2026-08-02' })], {
+    const { findings } = evaluateRules(input([task({ name: 'Real', startDate: '2026-08-01', endDate: '2026-08-02', assignments: ['a', 'b', 'c', 'd'].map(resourceId => ({ resourceId })) })], {
       resources: [{ id: 'a', name: 'Completed', email: '', userId: null }, { id: 'b', name: 'TBD', email: '', userId: null }, { id: 'c', name: 'Dan Done', email: '', userId: null }, { id: 'd', name: 'NA', email: '', userId: null }],
     }));
     const msg = rule(findings, 'R22')[0].message;
@@ -370,6 +370,28 @@ describe('R22 / R23 / R25 / R26 / R27 — hygiene', () => {
     expect(msg).toContain("'TBD'");
     expect(msg).not.toContain('Dan Done');
     expect(msg).not.toContain("'NA'"); // initials of a real person
+  });
+
+  it('R22 (1.14) leaves alone a person who is not on this plan, and a real name that ends in letters and a number', () => {
+    seq = 0;
+    const people = [{ id: 'x', name: 'DBJ & JV+D9:D27', email: '', userId: null }, { id: 'k', name: 'Riley Import K9', email: '', userId: null }, { id: 'r', name: 'D9:D27', email: '', userId: null }];
+    // nobody on the plan: the company list's leftovers are not this plan's finding
+    expect(rule(evaluateRules(input([task({ name: 'Real', startDate: '2026-08-01', endDate: '2026-08-02' })], { resources: people })).findings, 'R22')).toHaveLength(0);
+    // all three on the plan (by name, and as assignments): the two cell references are named, Riley is not
+    const onPlan = [task({ name: 'Real', startDate: '2026-08-01', endDate: '2026-08-02', assignedTo: 'DBJ & JV+D9:D27' }), task({ name: 'Also real', startDate: '2026-08-03', endDate: '2026-08-04', assignments: [{ resourceId: 'k' }, { resourceId: 'r' }] })];
+    const msg = rule(evaluateRules(input(onPlan, { resources: people })).findings, 'R22')[0].message;
+    expect(msg).toContain("'DBJ & JV+D9:D27'");
+    expect(msg).toContain("'D9:D27'");
+    expect(msg).not.toContain('Riley');
+  });
+
+  it('R22 (1.14) judges a name as an import does: "Dev1" alone is a cell reference in any case, spaces around a real name are not', () => {
+    seq = 0;
+    const people = [{ id: 'a', name: 'Dev1', email: '', userId: null }, { id: 'b', name: '  Sam Lee  ', email: '', userId: null }];
+    const t = task({ name: 'Real', startDate: '2026-08-01', endDate: '2026-08-02', assignments: [{ resourceId: 'a' }, { resourceId: 'b' }] });
+    const msg = rule(evaluateRules(input([t], { resources: people })).findings, 'R22')[0].message;
+    expect(msg).toContain("'Dev1'");
+    expect(msg).not.toContain('Sam Lee');
   });
 
   it('R22 (1.10) flags a heading named only by a letter code ("PG"), not a real phase acronym or a leaf', () => {
@@ -542,7 +564,7 @@ describe('1.2 project-type profiles and summary checks', () => {
   }
 
   it('bumps the rules version', () => {
-    expect(reviewSchedule(input([])).rulesVersion).toBe('1.13') // 1.13: R22 flags resources named like a status or placeholder word (TBD, Completed); 1.12: R42 tasks longer than one reporting period (only when the project switches it on); 1.11: R41 links the dates don't follow; 1.10: R22 flags a heading named only by a 2–3 letter code ("PG"), not real phase acronyms (UAT, QA…); 1.9: buffers are never milestones; the Pre-review baseline isn't the PM's (R18/R19); 1.8: R38 bottleneck + R40 open sprint from the retired agents; 1.7: R37 generic role on work starting soon; 1.6: working days throughout; 1.3: R33 milestone names state an outcome; R04 suggests a split;
+    expect(reviewSchedule(input([])).rulesVersion).toBe('1.14') // 1.14: R22 looks only at people on this plan and no longer flags a real name ending in letters and a number; 1.13: R22 flags resources named like a status or placeholder word (TBD, Completed); 1.12: R42 tasks longer than one reporting period (only when the project switches it on); 1.11: R41 links the dates don't follow; 1.10: R22 flags a heading named only by a 2–3 letter code ("PG"), not real phase acronyms (UAT, QA…); 1.9: buffers are never milestones; the Pre-review baseline isn't the PM's (R18/R19); 1.8: R38 bottleneck + R40 open sprint from the retired agents; 1.7: R37 generic role on work starting soon; 1.6: working days throughout; 1.3: R33 milestone names state an outcome; R04 suggests a split;
   });
 
   it('a complete IT/SDLC plan raises no phase or milestone findings', () => {

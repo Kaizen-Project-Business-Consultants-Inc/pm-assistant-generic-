@@ -63,7 +63,7 @@ interface ExtractedTask {
   _included: boolean; // UI toggle
 }
 
-const DOCUMENT_EXTS = ['pdf', 'docx', 'doc', 'txt'];
+const DOCUMENT_EXTS = ['pdf', 'docx', 'txt'];
 
 const hasPeopleNotes = (r: ImportResult): boolean => !!(r.peopleAdded?.length || r.notPeople?.length);
 
@@ -257,6 +257,12 @@ export function ImportModal({ isOpen, onClose, scheduleId, projectId, onOpenRevi
 
     const ext = file.name.toLowerCase().split('.').pop();
     setFileName(file.name);
+
+    // An old Word file (.doc) cannot be read (only .docx can): say how to convert it, instead of failing later (2026-12-12)
+    if (ext === 'doc') {
+      setError('Old Word files (.doc) can’t be read. Open it in Word, choose File → Save As, pick “Word Document (*.docx)”, then import that file.');
+      return;
+    }
 
     // Route document files to AI extraction
     if (ext && DOCUMENT_EXTS.includes(ext)) {
@@ -613,7 +619,7 @@ export function ImportModal({ isOpen, onClose, scheduleId, projectId, onOpenRevi
                     <p className="text-xs text-gray-500 dark:text-gray-400">Maximum size: 5 MB</p>
                     <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">For PDF, Word and text files, AI suggests tasks for you to review before anything is added.</p>
                     <p className="text-xs text-gray-500 dark:text-gray-400">Using Microsoft Project? A .mpp file can&rsquo;t be uploaded. In Project choose File → Save As, pick &ldquo;XML Format (*.xml)&rdquo;, then import that .xml file here.</p>
-                    <input aria-label="Choose a file to import" ref={fileRef} type="file" accept=".csv,.xlsx,.xls,.xml,.pdf,.docx,.doc,.txt,text/csv,text/xml,application/xml,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,text/plain" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) handleFile(f); e.target.value = ''; /* so the same file can be chosen again */ }} />
+                    <input aria-label="Choose a file to import" ref={fileRef} type="file" accept=".csv,.xlsx,.xls,.xml,.pdf,.docx,.txt,text/csv,text/xml,application/xml,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,text/plain" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) handleFile(f); e.target.value = ''; /* so the same file can be chosen again */ }} />
                   </div>
 
                   <div id={`${a11yId}-or-paste-csv-label`} className="flex items-center gap-2 text-xs text-gray-500 dark:text-gray-400">

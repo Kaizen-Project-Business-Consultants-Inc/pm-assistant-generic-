@@ -964,7 +964,11 @@ Return a JSON object mapping unmapped headers to target fields.`;
       if (!file) return reply.status(400).send({ error: 'No file uploaded' });
 
       const ext = file.filename.toLowerCase().split('.').pop();
-      const allowedExts = ['pdf', 'docx', 'doc', 'txt'];
+      // an old Word file cannot be read (mammoth reads .docx only): say how to convert it, as the Import screen does (2026-12-12)
+      if (ext === 'doc') {
+        return reply.status(400).send({ error: 'Unsupported file type', message: 'Old Word files (.doc) can’t be read. Open it in Word, choose File → Save As, pick “Word Document (*.docx)”, then import that file.' });
+      }
+      const allowedExts = ['pdf', 'docx', 'txt'];
       if (!ext || !allowedExts.includes(ext)) {
         return reply.status(400).send({ error: `Unsupported file type ".${ext}". Accepted: .pdf, .docx, .txt` });
       }
@@ -983,7 +987,7 @@ Return a JSON object mapping unmapped headers to target fields.`;
           const pdfParse = require('pdf-parse');
           const pdfData = await pdfParse(buffer);
           text = pdfData.text;
-        } else if (ext === 'docx' || ext === 'doc') {
+        } else if (ext === 'docx') {
           const mammoth = await import('mammoth');
           const result = await mammoth.extractRawText({ buffer });
           text = result.value;
