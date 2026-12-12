@@ -151,6 +151,10 @@ bash scripts/release.sh prod [--mcp ...]   # only after the user said yes to thi
 
 It always ships the latest `origin/master` from a clean copy at `../pm-release` (never the shared working folder, which holds other people's unsaved work). It installs packages when a lock file changed, copies the local `.env` the tests need, and warns if the laptop is on battery (the speed tests fail on battery). For prod it backs up every database first (a failed backup stops the release), then runs `deploy.sh` with all its checks, then the smoke test (`scripts/prod-smoke.cjs`). Only one release runs at a time (`../pm-release.release.lock`; one older than 45 min counts as a crashed run). Claude sessions are allowed to run it without a prompt, so treat any change to `release.sh` like a prod change. The steps below are what `deploy.sh` does inside it.
 
+### GitHub check (tests only, never deploys)
+
+`.github/workflows/ci.yml` runs the type check and the unit tests on every push to `master` and on pull requests, with throwaway settings in place of a `.env`. It is a second check only. It does **not** deploy: the old "Build & Deploy" job that copied a build straight to staging was removed on 2026-12-12 because it had none of the release safeguards. A red result there means look at the failing test; it changes nothing on either server.
+
 ### 1. Build Locally
 
 ```bash

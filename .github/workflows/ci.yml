@@ -1,0 +1,57 @@
+name: CI — Type check & test
+
+# A second check on every save. It tests only: it never deploys.
+# Releases go through scripts/release.sh (staging first; production only on the owner's word).
+# The old "Build & Deploy" job that copied a build straight to staging was removed 2026-12-12:
+# it had none of the release safeguards (backup, quality gates, build verification).
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+    branches: [master]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Type check & test
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    # Throwaway values so the app's configuration check passes in tests (locally a .env does this).
+    # They protect nothing: no test here talks to a real database or signs a real session.
+    env:
+      NODE_ENV: test
+      DB_PASSWORD: ci-not-a-real-password
+      JWT_SECRET: ci-only-not-a-secret-0123456789abcdef
+      JWT_REFRESH_SECRET: ci-only-not-a-secret-refresh-0123456789
+      COOKIE_SECRET: ci-only-not-a-secret-cookie-0123456789ab
+
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            src/client/package-lock.json
+            mcp-server/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install client dependencies
+        run: cd src/client && npm ci
+
+      - name: Install MCP server dependencies
+        run: cd mcp-server && npm ci
+
+      - name: Type check
+        run: npx tsc --noEmit
+
+      - name: Run tests
+        run: npx vitest run
