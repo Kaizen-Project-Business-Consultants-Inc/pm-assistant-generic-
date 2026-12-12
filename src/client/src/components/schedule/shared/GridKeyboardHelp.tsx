@@ -17,9 +17,8 @@ export function gridCellId(prefix: string, taskId: string, field: string): strin
 const EDIT_HELP = 'Arrow keys move between cells. Enter or F2 edits a cell. '
   + 'Alt+Shift+Right Arrow indents a task, Alt+Shift+Left Arrow outdents it. '
   + 'Escape leaves the list. Tab moves on through the row buttons and out of the list.';
-const READ_ONLY_HELP = 'You can view this plan but not change it. Tab moves on through the row buttons and out of the list.';
-/** The Table for someone who cannot change the plan: the arrow keys work there and Enter on a name opens the task. */
-export const TABLE_READ_ONLY_HELP = 'You can view this plan but not change it. Arrow keys move between cells. '
+/** For someone who cannot change the plan: the arrow keys still work and Enter on a name opens the task (Gantt and Table). */
+const READ_ONLY_HELP = 'You can view this plan but not change it. Arrow keys move between cells. '
   + "Enter or F2 on a task's name opens the task. Escape leaves the list. Tab moves on through the row buttons and out of the list.";
 
 /**
@@ -31,11 +30,9 @@ export const TABLE_READ_ONLY_HELP = 'You can view this plan but not change it. A
  * (a long plan only renders the rows on screen), it is read out through a polite live region
  * instead — only while the grid itself has the focus. Both sit outside the grid.
  */
-export function GridKeyboardHelp({ id, editable, readOnlyHelp = READ_ONLY_HELP, focusedCell, taskById, gridRef, cellPrefix }: {
+export function GridKeyboardHelp({ id, editable, focusedCell, taskById, gridRef, cellPrefix }: {
   id: string;
   editable: boolean;
-  /** What the help says when the plan can't be changed (the Table has its own: its arrow keys still work) */
-  readOnlyHelp?: string;
   focusedCell: { taskId: string; field: string } | null;
   taskById: ReadonlyMap<string, GanttTask>;
   /** The grid root (it has the focus while the arrow keys move) */
@@ -66,7 +63,7 @@ export function GridKeyboardHelp({ id, editable, readOnlyHelp = READ_ONLY_HELP, 
   const where = gridHasFocus && focusedCell && task && !cellShown ? cellEditLabel(focusedCell.field, task.name) : '';
   return (
     <>
-      <span id={id} hidden>{editable ? EDIT_HELP : readOnlyHelp}</span>
+      <span id={id} hidden>{editable ? EDIT_HELP : READ_ONLY_HELP}</span>
       <span className="sr-only" aria-live="polite">{where}</span>
     </>
   );

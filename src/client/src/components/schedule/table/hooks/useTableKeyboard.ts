@@ -109,7 +109,8 @@ export function useTableKeyboard({
       // Not working in the grid: the key does what it does anywhere else (Tab moves focus)
       if (!grid.claim(e)) return;
 
-      if (e.key === 'Delete' && !isInput) {
+      // (never for someone who cannot change the plan: it used to open the delete confirmation for them)
+      if (e.key === 'Delete' && !isInput && onTaskUpdate) {
         if (selectedIds.size > 0) {
           e.preventDefault();
           handleBulkDelete();
@@ -141,7 +142,7 @@ export function useTableKeyboard({
               tasks, focusedCell, copiedValue, rowNumToTaskId, workCalendar, onTaskUpdate, flashPaste,
               rules: TABLE_KEYBOARD_RULES,
             });
-          } else if (copiedTasks.length > 0 && onDuplicateTasks) {
+          } else if (copiedTasks.length > 0 && onDuplicateTasks && onTaskUpdate) { // pasting rows makes tasks: never read-only
             e.preventDefault();
             onDuplicateTasks(copiedTasks);
           }
@@ -149,7 +150,7 @@ export function useTableKeyboard({
         }
       }
 
-      if ((e.ctrlKey || e.metaKey) && e.key === 'd' && !isInput && onDuplicateTasks) {
+      if ((e.ctrlKey || e.metaKey) && e.key === 'd' && !isInput && onDuplicateTasks && onTaskUpdate) {
         e.preventDefault();
         const toDup = rowsToCopy(visibleSorted, selectedIds.size > 0, selectedIds, activeTaskId);
         if (toDup.length > 0) onDuplicateTasks(toDup);
@@ -187,7 +188,7 @@ export function useTableKeyboard({
     };
     document.addEventListener('keydown', onKeyDown);
     return () => document.removeEventListener('keydown', onKeyDown);
-  }, [selectedIds, activeTaskId, tasks, contextMenu, onIndent, focusedCell, editingCell, visibleSorted, rowTasks, visibleFieldOrder, copiedValue, copiedTasks, onDuplicateTasks, onTaskSelect, startEditing, getTaskFieldValue, handleBulkDelete, handleDeleteTasks, showBulkSuccess, workCalendar, rowNumToTaskId, grid]);
+  }, [selectedIds, activeTaskId, tasks, contextMenu, onIndent, focusedCell, editingCell, visibleSorted, rowTasks, visibleFieldOrder, copiedValue, copiedTasks, onDuplicateTasks, onTaskSelect, startEditing, getTaskFieldValue, handleBulkDelete, handleDeleteTasks, showBulkSuccess, workCalendar, rowNumToTaskId, grid, onTaskUpdate]);
 
   // Restore focusedCell when editing ends
   useRestoreFocusAfterEdit(editingCell, setFocusedCell, grid.refocusAfterEdit);

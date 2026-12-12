@@ -41,3 +41,40 @@ test('as a viewer: double-clicking a task name in the Gantt leaves the form open
   await expect(viewer.getByRole('dialog')).toBeVisible();
   await viewer.context().close();
 });
+
+/**
+ * Keyboard only (2026-12-11): a viewer Tabs onto the task list, and Enter on a task's name opens it
+ * read-only, in the Table and in the Gantt. Typing and Delete change nothing.
+ */
+for (const view of ['Table', 'Gantt'] as const) {
+  test(`as a viewer, keyboard only, ${view}: Enter on a task name opens Task details; nothing can be changed`, async ({ browser }) => {
+    const viewer = await signedIn(browser, STAGING_TEAM_MEMBER);
+    await viewer.goto(`${STAGING_URL}/projects`);
+    await viewer.getByText('QA – team member checks', { exact: false }).first().click();
+    await viewer.getByRole('tab', { name: 'Schedule' }).or(viewer.getByRole('link', { name: 'Schedule' })).first().click();
+    await viewer.getByRole('button', { name: view, exact: true }).click();
+    const grid = viewer.getByRole('treegrid').first();
+    await expect(grid).toBeVisible();
+    const namesBefore = await grid.getByRole('rowheader').allInnerTexts();
+    await grid.focus();
+    await expect(grid).toHaveAttribute('aria-activedescendant', /-name$/);
+    await expect(grid).toHaveAccessibleDescription(/Enter or F2 on a task's name opens the task/);
+    // keys that would change a plan do nothing for a viewer
+    await viewer.keyboard.press('Delete');
+    await viewer.keyboard.press('x');
+    await viewer.keyboard.press('Control+d');
+    await expect(viewer.getByRole('dialog')).toHaveCount(0);
+    await expect(grid.locator('input[type="text"]')).toHaveCount(0);
+    await viewer.keyboard.press('ArrowDown');
+    await viewer.keyboard.press('ArrowUp');
+    await viewer.keyboard.press('Enter');
+    const form = viewer.getByRole('dialog');
+    await expect(form.getByRole('heading', { name: 'Task details' })).toBeVisible();
+    await expect(form.getByRole('note')).toContainText('View only');
+    await expect(form.getByRole('button', { name: 'Update Task' })).toHaveCount(0);
+    await viewer.keyboard.press('Escape');
+    await expect(viewer.getByRole('dialog')).toHaveCount(0);
+    expect(await grid.getByRole('rowheader').allInnerTexts()).toEqual(namesBefore);
+    await viewer.context().close();
+  });
+}

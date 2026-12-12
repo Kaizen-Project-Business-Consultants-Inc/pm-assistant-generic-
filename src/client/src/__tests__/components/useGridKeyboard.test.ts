@@ -363,15 +363,18 @@ describe('useGridKeyboard — when it stays out of the way', () => {
     expect(s.result.current.focusedCell).toBeNull();
   });
 
-  it('read-only plan (no onTaskUpdate): no keyboard handling at all', () => {
+  it('read-only plan (no onTaskUpdate): the keys move and open, and change nothing (2026-12-11)', () => {
     const s = setup({ activeTaskId: 'c', onTaskUpdate: undefined });
     key('Tab');
-    key('Enter');
     key('d', { ctrlKey: true });
     key('ArrowDown', { altKey: true });
+    key('v', { ctrlKey: true });
+    expect(s.result.current.focusedCell).toBeNull(); // none of those is theirs
+    key('Enter'); // on the selected row: the first field takes the focus (then Enter / F2 asks the view to open it)
+    expect(s.result.current.focusedCell).toEqual({ taskId: 'c', field: 'name' });
     expect(s.props.onDuplicateTasks).not.toHaveBeenCalled();
     expect(s.props.onTaskReorder).not.toHaveBeenCalled();
-    expect(s.result.current.focusedCell).toBeNull();
+    expect(s.props.onIndent).not.toHaveBeenCalled();
   });
 
   it('the listener is removed on unmount', () => {

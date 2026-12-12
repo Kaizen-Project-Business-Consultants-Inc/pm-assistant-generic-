@@ -52,6 +52,14 @@ describe('Table: Enter on a task name', () => {
     expect(onTaskClick).toHaveBeenCalledTimes(1);
   });
 
+  it('Delete does nothing for someone who cannot change the plan (it used to open the delete confirmation)', () => {
+    const { grid, queryByText } = mount({ onTaskClick: vi.fn() });
+    act(() => { grid.focus(); });
+    const e = key(grid, 'Delete');
+    expect(queryByText('Delete Task')).toBeNull();
+    expect(e.defaultPrevented).toBe(false);
+  });
+
   it('still edits the name for someone who can change the plan, and does not open the task', () => {
     const onTaskClick = vi.fn();
     const { grid, container } = mount({ onTaskClick, onTaskUpdate: vi.fn() });

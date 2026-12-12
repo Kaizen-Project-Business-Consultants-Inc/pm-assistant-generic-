@@ -89,10 +89,11 @@ export function useGridKeyboard({
   }, [isColVisible, orderedColumns]);
 
   // Whether a key is the grid's (a click in the grid or tabbing onto it, until Escape or a click /
-  // focus elsewhere). Tabbing onto an editable grid puts the focused cell on the active or first row.
+  // focus elsewhere). Tabbing onto the grid puts the focused cell on the active or first row, also for
+  // someone who cannot change the plan (they move with the arrows and open a task with Enter).
   // With no task selected, the entry row is selected too, so Delete / Ctrl+C / Ctrl+D act on it.
   const grid = useGridFocusScope(() => {
-    if (!onTaskUpdate || focusedCell) return;
+    if (focusedCell) return;
     const cell = keyboardEntryCell(rowTasks, visibleFieldOrder, activeTaskId);
     setFocusedCell(cell);
     const entryTask = cell && !activeTaskId ? rowTasks.find(t => t.id === cell.taskId) : undefined;
@@ -101,7 +102,7 @@ export function useGridKeyboard({
 
   // Arrow key navigation + copy/paste + indent/outdent
   useEffect(() => {
-    if (!onTaskUpdate || editingCell) return;
+    if (editingCell) return;
     const onKeyDown = (e: KeyboardEvent) => {
       // Is this key the grid's? (Escape, even on a row checkbox, also leaves the grid: the next Tab moves on)
       const inGrid = grid.claim(e);
@@ -113,6 +114,18 @@ export function useGridKeyboard({
       if ((target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.tagName === 'SELECT') && !(isCheckbox && (indent || e.key === 'Escape'))) return;
       // Not working in the grid: the key does what it does anywhere else (Tab moves focus)
       if (!inGrid) return;
+
+      // Someone who cannot change the plan: the arrows move, Enter / F2 (startEditing: the view opens the
+      // task on its name), Escape leaves. Nothing below this runs for them: no reorder, copy, paste,
+      // duplicate or indent, and a key with Ctrl / Alt / Cmd (or an indent key) is left to the browser.
+      if (!onTaskUpdate) {
+        if (e.ctrlKey || e.metaKey || e.altKey || indent) return;
+        handleGridNavKey(e, {
+          focusedCell, rowTasks, fieldOrder: visibleFieldOrder, activeTaskId, setFocusedCell, onTaskSelect, startEditing,
+          rules: GANTT_KEYBOARD_RULES,
+        });
+        return;
+      }
 
       // W12: Keyboard reorder — Alt+ArrowUp/Down moves active row
       if (e.altKey && (e.key === 'ArrowUp' || e.key === 'ArrowDown') && activeTaskId && onTaskReorder && !editingCell) {

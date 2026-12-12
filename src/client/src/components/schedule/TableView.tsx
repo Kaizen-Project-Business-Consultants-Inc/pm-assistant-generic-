@@ -25,7 +25,7 @@ import { useUnmountSafeTimeouts } from './shared/hooks/useUnmountSafeTimeouts';
 import { useGridCellState } from './shared/hooks/useGridKeyboardPaste';
 import { useTableKeyboard } from './table/hooks/useTableKeyboard';
 import { planRowDrop } from './table/rowDrop';
-import { GridKeyboardHelp, TABLE_GRID_HELP_ID, TABLE_GRID_CELLS, TABLE_READ_ONLY_HELP, gridCellId } from './shared/GridKeyboardHelp';
+import { GridKeyboardHelp, TABLE_GRID_HELP_ID, TABLE_GRID_CELLS, gridCellId } from './shared/GridKeyboardHelp';
 import {
   barColors, priorityColors, priorityOptions,
   formatDate,
@@ -1746,7 +1746,7 @@ export function TableView({ tasks, allTasks, scheduleName, onBulkLink, onGroupTa
           </tbody>
         </table>
       </div>
-      <GridKeyboardHelp id={TABLE_GRID_HELP_ID} editable={!!(onTaskUpdate || onBulkUpdate)} readOnlyHelp={TABLE_READ_ONLY_HELP} focusedCell={editingCell ? null : focusedCell} taskById={taskById} gridRef={tableRef} cellPrefix={TABLE_GRID_CELLS} />
+      <GridKeyboardHelp id={TABLE_GRID_HELP_ID} editable={!!(onTaskUpdate || onBulkUpdate)} focusedCell={editingCell ? null : focusedCell} taskById={taskById} gridRef={tableRef} cellPrefix={TABLE_GRID_CELLS} />
 
       {/* Notes popup editor */}
       {notesPopup && (

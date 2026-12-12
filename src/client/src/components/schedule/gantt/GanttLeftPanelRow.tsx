@@ -131,7 +131,8 @@ function editableCellClass(
   field: string,
   task?: GanttTask,
 ): string {
-  if (!hasOnTaskUpdate) return '';
+  // Someone who cannot change the plan: only the cell the arrow keys are on is marked (nothing is editable)
+  if (!hasOnTaskUpdate) return isFocusedField(focusedField, field) ? 'ring-2 ring-primary-500 ring-inset rounded' : '';
   // Same look as the Table view: a summary's rolled-up cells are not editable
   // A muted colour that still reads 4.5:1 on the summary row in both themes (opacity-70 gave 3.3:1 in dark; audit 2 L4)
   if (isLockedCell(task, field)) return 'relative cursor-default !text-gray-600 dark:!text-gray-400';

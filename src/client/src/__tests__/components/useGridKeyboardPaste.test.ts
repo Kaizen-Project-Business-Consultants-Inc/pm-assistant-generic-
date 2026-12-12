@@ -226,6 +226,14 @@ function mountGantt(useHook: (p: GanttProps) => { focusedCell: unknown; pasteFla
   };
 }
 
+/**
+ * Someone who cannot change the plan (2026-12-11): on purpose NOT the same as the reference copy any more
+ * (the Gantt gave them no keyboard at all; the Table opened the delete confirmation on Delete). The rule
+ * now, for every scripted sequence: nothing that changes the plan is ever called.
+ */
+const CHANGES_THE_PLAN = new Set(['onTaskUpdate', 'onTaskReorder', 'onDuplicateTasks', 'onBulkUpdate', 'handleBulkDelete', 'handleDeleteTasks']);
+const planChanges = (trace: unknown[]) => trace.filter(t => Array.isArray(t) && CHANGES_THE_PLAN.has(t[0] as string));
+
 const GANTT_SCENARIOS: GanttScenario[] = [
   { name: 'everything wired' },
   { name: 'read-only (no onTaskUpdate)', readOnly: true },
@@ -241,6 +249,7 @@ describe('Gantt grid keyboard: same results as before the share', () => {
         const steps = script(seed * 7919 + sc.name.length, 220);
         const before = run(steps, mountGantt(useGridKeyboardBefore as unknown as (p: GanttProps) => { focusedCell: unknown; pasteFlash: unknown }, sc), { skipCheckboxEscape: true });
         const after = run(steps, mountGantt(useGridKeyboard, sc), { skipCheckboxEscape: true });
+        if (sc.readOnly) { expect(planChanges(after)).toEqual([]); expect(after.some(t => Array.isArray(t) && t[0] === 'key' && (t[3] as { f: unknown }).f)).toBe(true); continue; }
         expect(after).toEqual(before);
         updates += before.filter(t => Array.isArray(t) && t[0] === 'onTaskUpdate').length;
         flashes += before.filter(t => Array.isArray(t) && t[0] === 'key' && (t[3] as { p: unknown }).p).length;
@@ -332,6 +341,7 @@ describe('Table keyboard: same results as before the share', () => {
         const steps = script(seed * 104729 + sc.name.length, 220);
         const before = run(steps, mountTable(useTableKeyboardBefore as unknown as (p: TableKeyboardRefProps) => ReturnType<typeof useTableKeyboardAfter>, sc), { ignoreTabPrevent: true });
         const after = run(steps, mountTable(useTableKeyboardAfter, sc), { ignoreTabPrevent: true });
+        if (sc.readOnly) { expect(planChanges(after)).toEqual([]); continue; }
         expect(after).toEqual(before);
         updates += before.filter(t => Array.isArray(t) && (t[0] === 'onTaskUpdate' || t[0] === 'onBulkUpdate')).length;
         flashes += before.filter(t => Array.isArray(t) && t[0] === 'key' && (t[3] as { p: unknown }).p).length;

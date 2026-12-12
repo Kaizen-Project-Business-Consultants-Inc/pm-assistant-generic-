@@ -727,9 +727,15 @@ export function GanttChart({
     () => (contextMenu && moveRows ? indentAvailability(menuTargetIds(contextMenu.task.id, selectedIds), rowTasksShown, allTasks ?? tasks, inPlanOrder) : undefined),
     [contextMenu, moveRows, selectedIds, rowTasksShown, allTasks, tasks, inPlanOrder],
   );
+  // Enter / F2 on a cell: edit it. Someone who cannot change the plan has nothing to edit, so on the
+  // task's name the key opens the task, as their click does (same rule as the Table).
+  const editOrOpen = useCallback((taskId: string, field: EditableField, task: GanttTask) => {
+    if (onTaskUpdate) startEditing(taskId, field, task);
+    else if (field === 'name') onTaskClick?.(task);
+  }, [onTaskUpdate, startEditing, onTaskClick]);
   const { focusedCell, pasteFlash, grid, focusRow } = useGridKeyboard({
     tasks, rows, editingCell, activeTaskId, onTaskUpdate, onTaskReorder, onTaskSelect,
-    onDuplicateTasks, onIndent: moveRows, clearSelection: clearBulkState, startEditing, getTaskFieldValue, rowNumToTaskId, workCalendar,
+    onDuplicateTasks, onIndent: moveRows, clearSelection: clearBulkState, startEditing: editOrOpen, getTaskFieldValue, rowNumToTaskId, workCalendar,
     someSelected, selectedIds, setBulkMessage, orderedColumns, isColVisible,
   });
 
@@ -747,7 +753,8 @@ export function GanttChart({
   // usual job (deleting text in a field) and is not prevented (2026-10-09).
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key !== 'Delete') return;
+      // (never for someone who cannot change the plan, whatever else the parent passed)
+      if (e.key !== 'Delete' || !onTaskUpdate) return;
       const target = e.target as HTMLElement;
       const isCheckbox = target.tagName === 'INPUT' && (target as HTMLInputElement).type === 'checkbox';
       if ((target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.tagName === 'SELECT') && !isCheckbox) return;
@@ -762,7 +769,7 @@ export function GanttChart({
     };
     document.addEventListener('keydown', onKeyDown);
     return () => document.removeEventListener('keydown', onKeyDown);
-  }, [grid, selectedIds, onBulkDelete, activeTaskId, onDeleteTask]);
+  }, [grid, selectedIds, onBulkDelete, activeTaskId, onDeleteTask, onTaskUpdate]);
 
   // Scroll to today when the Gantt opens a plan, and on a zoom change — not when the rows change.
   // The first date shown (minDate) is worked out from the rows, so an edit, a search keystroke or
