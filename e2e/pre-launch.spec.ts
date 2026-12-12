@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import path from 'path';
 import { signedIn } from './qa-data';
 import { STAGING_USER } from './staging-helpers';
 
@@ -8,17 +9,25 @@ import { STAGING_USER } from './staging-helpers';
 let PROJECT_ID = '';
 const PROJECT_NAME = 'QA . team member checks';
 
+// This file's own sign-in, made just before its tests. It used to lean on the sign-in saved when the
+// whole run starts, but every later sign-in as the QA PM ends that older session (a new sign-in raises
+// the session version), so it only worked while its 15-minute token lasted: once the tests before this
+// file took longer than that, seven of these landed on the sign-in page (2026-12-12).
+const FRESH_SIGN_IN = path.join(__dirname, '..', 'test-results', '.pre-launch-auth.json');
+test.use({ storageState: FRESH_SIGN_IN });
+
 test.describe('Pre-Launch Staging Tests', () => {
   test.beforeAll(async ({ browser }) => {
     const page = await signedIn(browser, STAGING_USER);
     const body = await (await page.request.get('/api/v1/projects?limit=200')).json();
     const list: any[] = body.projects ?? body.data ?? [];
     PROJECT_ID = list.find((p) => /^QA . team member checks$/i.test(p.name))?.id ?? '';
+    await page.context().storageState({ path: FRESH_SIGN_IN });
     await page.context().close();
     expect(PROJECT_ID, 'the QA "team member checks" project exists (scripts/testbed/seed.cjs)').not.toBe('');
   });
 
-  // Auth is handled by globalSetup — storageState is injected automatically
+  // Signed in by beforeAll above (FRESH_SIGN_IN)
 
   test('Auth: dashboard loads with saved session', async ({ page }) => {
     await page.goto('/dashboard');
