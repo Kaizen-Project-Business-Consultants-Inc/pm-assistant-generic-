@@ -1,5 +1,5 @@
 import { scheduleService, type Task } from '../ScheduleService';
-import { changeHistoryService, type PreviousValues, type LinksBefore } from '../ChangeHistoryService';
+import { changeHistoryService, ACTUAL_DATE_COLUMNS, type PreviousValues, type LinksBefore } from '../ChangeHistoryService';
 import type { AIActionExecutor, ActionResult } from '../aiActionExecutor';
 import { computeScheduleRowNumbers } from '../../utils/scheduleRowNumbers';
 import { toDateString } from '../../utils/calendarDate';
@@ -220,7 +220,9 @@ const setField: Handler<'status' | 'priority' | 'progress'> = async (cmd, plan, 
   const opts: EditOptions = cmd.kind === 'progress'
     ? { keptAs: fresh => Number(fresh.progressPercentage ?? 0) === cmd.percent, notKept: `Not changed. Task ${cmd.row}'s progress comes from its approved hours, so it can't be typed.` }
     : {};
-  return edit(plan, ctx, executor, t, 'update_task', { taskId: t.id, ...c.field }, [c.column], `Mjuzi: ${c.history}`, `Done. ${label(cmd.row, t)} ${c.done}.`, opts);
+  return edit(plan, ctx, executor, t, 'update_task', { taskId: t.id, ...c.field },
+    // a status change also sets or clears the actual dates: Undo puts those back too
+    cmd.kind === 'status' ? [c.column, ...ACTUAL_DATE_COLUMNS] : [c.column], `Mjuzi: ${c.history}`, `Done. ${label(cmd.row, t)} ${c.done}.`, opts);
 };
 
 const setDate: Handler<'start' | 'end'> = async (cmd, plan, ctx, executor) => {

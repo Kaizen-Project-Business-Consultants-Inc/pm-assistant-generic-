@@ -29,6 +29,7 @@ import { calendarService } from './CalendarService';
 import { chunksOf } from '../utils/chunksOf';
 import { trackBackground } from '../utils/backgroundWork';
 import { isActiveWork } from '../constants/taskStatus';
+import { actualDatesForStatus } from './actualDates';
 
 
 /** A project already has its schedule — a project has exactly one (U26) */
@@ -1225,20 +1226,9 @@ export class ScheduleService {
     const statusChanges = !!data.status && data.status !== oldTask.status;
     const orgToday = sentDays.length > 0 || statusChanges ? today(await organizationTimezone()) : null;
     if (orgToday && sentDays.some(d => d > String(addDays(orgToday, 1)))) throw new ActualDateError('An actual date cannot be in the future');
+    // the rule itself is shared with the bulk routes: services/actualDates.ts
     if (data.status && statusChanges) {
-      const day = String(orgToday);
-      if (data.status === 'in_progress' && !oldTask.actualStartDate && data.actualStartDate === undefined) {
-        data.actualStartDate = day;
-      }
-      if (data.status === 'completed' && !oldTask.actualEndDate && data.actualEndDate === undefined) data.actualEndDate = day;
-      // A task finished without ever being started: it started the day it finished
-      if (data.status === 'completed' && !oldTask.actualStartDate && data.actualStartDate === undefined) {
-        data.actualStartDate = data.actualEndDate ?? (oldTask.actualEndDate ? undefined : day);
-      }
-      // Reopened: it is not finished any more (and a task sent back to Not started has not started)
-      const reopened = oldTask.status === 'completed' && data.status !== 'completed' && data.status !== 'cancelled';
-      if ((reopened || data.status === 'pending') && data.actualEndDate === undefined) (data as any).actualEndDate = null;
-      if (data.status === 'pending' && oldTask.status !== 'pending' && data.actualStartDate === undefined) (data as any).actualStartDate = null;
+      Object.assign(data, actualDatesForStatus(oldTask, data.status, String(orgToday), { actualStartDate: data.actualStartDate, actualEndDate: data.actualEndDate }));
     }
     const startedOn = data.actualStartDate === undefined ? oldTask.actualStartDate : data.actualStartDate;
     const finishedOn = data.actualEndDate === undefined ? oldTask.actualEndDate : data.actualEndDate;

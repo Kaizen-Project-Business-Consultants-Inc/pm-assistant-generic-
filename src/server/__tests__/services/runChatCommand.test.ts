@@ -13,6 +13,7 @@ vi.mock('../../services/ScheduleService', () => ({
   },
 }));
 vi.mock('../../services/ChangeHistoryService', () => ({
+  ACTUAL_DATE_COLUMNS: ['actual_start_date', 'actual_end_date'],
   changeHistoryService: { record: vi.fn(async () => 'chg1'), readPrevious: vi.fn(async () => [{ id: 't5', values: { name: 'Old' } }]) },
 }));
 
@@ -158,6 +159,10 @@ describe('typed commands: edits record History so Undo works', () => {
       ['update_task', { taskId: 't1', status: 'in_progress' }],
       ['update_task', { taskId: 't1', priority: 'urgent' }],
       ['update_task', { taskId: 't1', progressPercentage: 60 }],
+    ]);
+    // a status change also moves the actual dates: History keeps the old ones so Undo puts them back (2026-12-12)
+    expect((changeHistoryService.readPrevious as any).mock.calls.map((c: any[]) => c[1])).toEqual([
+      ['status', 'actual_start_date', 'actual_end_date'], ['priority'], ['progress_percentage'],
     ]);
   });
 

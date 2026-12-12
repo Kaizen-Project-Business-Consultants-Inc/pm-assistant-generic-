@@ -42,16 +42,22 @@ vi.mock('../../services/ChangeHistoryService', async (importOriginal) => {
 });
 
 import { bulkRoutes } from '../../routes/core/bulk';
+import { today } from '../../utils/calendarDate';
 
 describe('PUT /bulk/tasks — summaries above the edited tasks roll up', () => {
   let app: any;
   /** task id → parent, as the database has it */
   let parentOf: Record<string, string | null>;
+  /** task id → status and actual dates before the change (a task not listed is Not started, no dates) */
+  let was: Record<string, { status: string; start?: string; end?: string }>;
+  const asItWas = (ids: string[]) => ids.map(id => ({ id, schedule_id: 's1', status: was[id]?.status ?? 'pending', actual_start_date: was[id]?.start ?? null, actual_end_date: was[id]?.end ?? null }));
+  const actualDateWrites = (mock: typeof query) => mock.mock.calls.filter(c => /^UPDATE tasks SET actual_/.test(String(c[c.length - 2]))).map(c => [String(c[c.length - 2]).split(' WHERE ')[0], c[c.length - 1]]);
 
   beforeAll(async () => { app = Fastify(); await app.register(bulkRoutes, { prefix: '/api/v1/bulk' }); }, 60_000);
   beforeEach(() => {
     vi.clearAllMocks();
     parentOf = { docs: null, design: 'phase', fix: 'docs' };
+    was = {};
     queryOn.mockImplementation(async (_conn: any, sql: string, params: any[] = []) => {
       if (sql.startsWith('SELECT DISTINCT parent_task_id')) {
         const ids = params.slice(0, -1);
@@ -65,6 +71,7 @@ describe('PUT /bulk/tasks — summaries above the edited tasks roll up', () => {
         const value = params[setCount - 1]; // parent_task_id is the last field set
         for (const id of params.slice(setCount + 1)) parentOf[id] = value;
       }
+      if (sql.startsWith('SELECT id, schedule_id, status')) return asItWas(params);
       if (sql.startsWith('SELECT')) return [];
       return { affectedRows: 1 };
     });
@@ -79,6 +86,7 @@ describe('PUT /bulk/tasks — summaries above the edited tasks roll up', () => {
       if (sql.startsWith('SELECT id, parent_task_id FROM tasks WHERE schedule_id IN')) {
         return Object.entries(parentOf).map(([id, p]) => ({ id, parent_task_id: p }));
       }
+      if (sql.startsWith('SELECT id, schedule_id, status')) return asItWas(params);
       return { affectedRows: params.length - 2 };
     });
   });
@@ -139,9 +147,48 @@ describe('PUT /bulk/tasks — summaries above the edited tasks roll up', () => {
       return { affectedRows: params.length - 2 };
     });
     await app.inject({ method: 'PUT', url: '/api/v1/bulk/tasks/status', payload: { scheduleId: 's1', taskIds: ['design', 'elsewhere'], status: 'completed' } });
-    expect(changeHistoryService.readPrevious).toHaveBeenCalledWith(['design'], ['status']);
-    const update = query.mock.calls.find(c => String(c[0]).startsWith('UPDATE tasks'))!;
-    expect(update[1]).not.toContain('elsewhere');
+    expect(changeHistoryService.readPrevious).toHaveBeenCalledWith(['design'], ['status', 'actual_start_date', 'actual_end_date']);
+    const update = queryOn.mock.calls.find(c => String(c[1]).startsWith('UPDATE tasks'))!;
+    expect(update[2]).not.toContain('elsewhere');
+  });
+
+  // Until 2026-12-12 both bulk routes wrote the status alone: tasks set to Done in bulk had no finish date
+  it('bulk status → Done: actual finish is today; a task never started also gets today as its start; Undo will put the dates back', async () => {
+    const { changeHistoryService } = await import('../../services/ChangeHistoryService');
+    was = { fix: { status: 'in_progress', start: '2026-12-01' } }; // design: not started
+    const day = String(today('UTC'));
+    const res = await app.inject({ method: 'PUT', url: '/api/v1/bulk/tasks/status', payload: { scheduleId: 's1', taskIds: ['design', 'fix'], status: 'completed' } });
+    expect(res.statusCode).toBe(200);
+    // in the same transaction as the status itself
+    expect(actualDateWrites(queryOn as any)).toEqual([
+      ['UPDATE tasks SET actual_start_date = ?, actual_end_date = ?', [day, day, 'design']],
+      ['UPDATE tasks SET actual_end_date = ?', [day, 'fix']],
+    ]);
+    expect(changeHistoryService.readPrevious).toHaveBeenCalledWith(['design', 'fix'], ['status', 'actual_start_date', 'actual_end_date']);
+  });
+
+  it('bulk status → In progress stamps the start once; → Not started clears both; no change of status writes no dates', async () => {
+    const day = String(today('UTC'));
+    was = { fix: { status: 'in_progress', start: '2026-12-01' } };
+    await app.inject({ method: 'PUT', url: '/api/v1/bulk/tasks/status', payload: { scheduleId: 's1', taskIds: ['design', 'fix'], status: 'in_progress' } });
+    expect(actualDateWrites(queryOn as any)).toEqual([['UPDATE tasks SET actual_start_date = ?', [day, 'design']]]); // fix was already in progress
+    queryOn.mockClear();
+    was = { design: { status: 'completed', start: '2026-12-01', end: '2026-12-05' } };
+    await app.inject({ method: 'PUT', url: '/api/v1/bulk/tasks/status', payload: { scheduleId: 's1', taskIds: ['design'], status: 'pending' } });
+    expect(actualDateWrites(queryOn as any)).toEqual([['UPDATE tasks SET actual_start_date = ?, actual_end_date = ?', [null, null, 'design']]]);
+    // reopened (Done → In progress): not finished any more, the start stays
+    queryOn.mockClear();
+    await app.inject({ method: 'PUT', url: '/api/v1/bulk/tasks/status', payload: { scheduleId: 's1', taskIds: ['design'], status: 'in_progress' } });
+    expect(actualDateWrites(queryOn as any)).toEqual([['UPDATE tasks SET actual_end_date = ?', [null, 'design']]]);
+  });
+
+  it('bulk edit with a status: the saved tasks get their actual dates in the same transaction, and Undo knows the old ones', async () => {
+    const { changeHistoryService } = await import('../../services/ChangeHistoryService');
+    const day = String(today('UTC'));
+    const res = await app.inject({ method: 'PUT', url: '/api/v1/bulk/tasks', payload: { updates: [{ id: 'design', scheduleId: 's1', status: 'completed' }, { id: 'fix', scheduleId: 's1', priority: 'high' }] } });
+    expect(res.statusCode).toBe(200);
+    expect(actualDateWrites(queryOn as any)).toEqual([['UPDATE tasks SET actual_start_date = ?, actual_end_date = ?', [day, day, 'design']]]);
+    expect((changeHistoryService.readPrevious as any).mock.calls[0][1]).toEqual(expect.arrayContaining(['status', 'priority', 'actual_start_date', 'actual_end_date']));
   });
 });
 

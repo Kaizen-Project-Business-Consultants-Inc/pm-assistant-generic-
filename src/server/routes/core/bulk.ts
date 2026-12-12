@@ -16,12 +16,15 @@ import { type IsWorking, weekdaysOnly, utcDay, ymdOf, finishFor } from '../../ut
 import { planChanged } from '../../services/domainEvents';
 import { groupBy } from '../../utils/groupBy';
 import {
-  changeHistoryService, BULK_UPDATE_COLUMNS, type PreviousValues, deleteTasksKeepingCopy, deleteSummary, DeleteTooLargeError,
+  changeHistoryService, BULK_UPDATE_COLUMNS, ACTUAL_DATE_COLUMNS, type PreviousValues, deleteTasksKeepingCopy, deleteSummary, DeleteTooLargeError,
   ROLLUP_COLUMNS, parentIdsOf, rollUpSummaries, readHeadingsBefore, type HeadingBefore, type LinksBefore,
 } from '../../services/ChangeHistoryService';
 
 import { TASK_STATUS_LABEL as STATUS_LABEL } from '../../constants/taskStatus';
 import { taskRepository } from '../../database/TaskRepository';
+import { planActualDates } from '../../services/actualDates';
+import { organizationTimezone } from '../../services/StatusDateService';
+import { today } from '../../utils/calendarDate';
 import { isUnderItself, PARENT_LOOP_MESSAGE } from '../../utils/parentLoop';
 import { findDependencyCycle } from '../../utils/dependencyCycle';
 import { outsidePool, PoolMismatchError } from '../../services/poolFit';
@@ -565,7 +568,9 @@ export async function bulkRoutes(fastify: FastifyInstance) {
       // For Schedule History's Undo: the current values of exactly the fields being changed
       const changedColumns = [...new Set(body.updates.flatMap(u =>
         // eslint-disable-next-line no-restricted-syntax -- small: BULK_UPDATE_COLUMNS is the fixed list of editable fields
-        Object.keys(BULK_UPDATE_COLUMNS).filter(k => (u as any)[k] !== undefined).map(k => BULK_UPDATE_COLUMNS[k])))];
+        Object.keys(BULK_UPDATE_COLUMNS).filter(k => (u as any)[k] !== undefined).map(k => BULK_UPDATE_COLUMNS[k]))),
+        // a status change also sets or clears the actual dates: Undo puts those back too
+        ...(body.updates.some(u => u.status !== undefined) ? ACTUAL_DATE_COLUMNS : [])];
       const previous: PreviousValues[] = await changeHistoryService
         .readPrevious(body.updates.map(u => u.id).filter(Boolean), changedColumns)
         .catch(() => []);
@@ -594,10 +599,14 @@ export async function bulkRoutes(fastify: FastifyInstance) {
       // A task that becomes a heading gets its dates, % and totals overwritten by the roll-up:
       // kept for Undo (read inside the transaction, before the parent is written)
       let headingsBefore: HeadingBefore[] = [];
+      const orgDay = String(today(await organizationTimezone()));
       await databaseService.transaction(async (connection) => {
         const run = (sql: string, params: any[]) => databaseService.queryOn(connection, sql, params);
         await readParents(run);
         headingsBefore = await readHeadingsBefore(run, body.updates.map(u => u.parentTaskId).filter((p): p is string => !!p));
+        // actual dates follow the status, as in a single-task save (read now, before the statuses are written)
+        const statusChanges = body.updates.filter(u => u.id && u.status !== undefined).map(u => ({ id: u.id, scheduleId: u.scheduleId, status: u.status! }));
+        const writeActualDates = await planActualDates(run, statusChanges, orgDay);
         const datesBefore = await taskDatesOf(run, body.updates.filter(u => u.startDate !== undefined || u.endDate !== undefined).map(u => u.id));
         // Every link/parent named in the batch, looked up once (it was one query per task, 2026-10-08)
         const allRefs = [...new Set(body.updates.flatMap(u => [u.dependency, u.parentTaskId]).filter((r): r is string => !!r))];
@@ -681,6 +690,7 @@ export async function bulkRoutes(fastify: FastifyInstance) {
             }
           }
         }
+        await writeActualDates(run, saved);
         // the predecessors go where the schedule reads them, for the tasks that were saved
         await replaceLinks(run, body.updates.filter(u => u.dependency !== undefined && saved.has(u.id)));
         // a new link type on its own changes the task's existing links (it only changed the old column)
@@ -775,20 +785,26 @@ export async function bulkRoutes(fastify: FastifyInstance) {
       body.taskIds = body.taskIds.filter(id => planOf.get(id) === body.scheduleId);
       if (body.taskIds.length === 0) return { updated: 0 };
 
-      const previous = await changeHistoryService.readPrevious(body.taskIds, ['status']).catch(() => [] as PreviousValues[]);
+      const previous = await changeHistoryService.readPrevious(body.taskIds, ['status', ...ACTUAL_DATE_COLUMNS]).catch(() => [] as PreviousValues[]);
+      // Actual dates follow the status, as in a single-task save (until 2026-12-12 this route wrote the
+      // status alone, so tasks set to Done in bulk had no finish date). Read before the status is written.
+      const query = (sql: string, params: any[]) => databaseService.query<any>(sql, params);
+      const writeActualDates = await planActualDates(query,
+        body.taskIds.map(id => ({ id, scheduleId: body.scheduleId, status: body.status })), String(today(await organizationTimezone())));
       const placeholders = body.taskIds.map(() => '?').join(',');
-      // databaseService.query returns the raw ResultSetHeader for non-SELECT
-      // statements (the mysql2 driver returns it as `rows` from execute).
-      const result = await databaseService.query<any>(
-        `UPDATE tasks
-         SET status = ?, updated_at = NOW()
-         WHERE id IN (${placeholders}) AND schedule_id = ?`,
-        [body.status, ...body.taskIds, body.scheduleId],
-      );
-
-      // For UPDATE queries, mysql2's execute returns ResultSetHeader as rows.
-      // databaseService.query casts it as T[], but it is really the header.
-      const header = result as any;
+      // The status and its actual dates are saved together or not at all.
+      // For an UPDATE the driver returns its ResultSetHeader where rows would be.
+      let header: any;
+      await databaseService.transaction(async (connection) => {
+        const run = (sql: string, params: any[]) => databaseService.queryOn<any>(connection, sql, params);
+        header = await run(
+          `UPDATE tasks
+           SET status = ?, updated_at = NOW()
+           WHERE id IN (${placeholders}) AND schedule_id = ?`,
+          [body.status, ...body.taskIds, body.scheduleId],
+        );
+        await writeActualDates(run);
+      });
       const updated = header?.affectedRows ?? body.taskIds.length;
 
       // A summary's status and % follow its tasks — roll up before History records

@@ -57,7 +57,10 @@ export const BULK_UPDATE_COLUMNS: Record<string, string> = {
   dependency: 'dependency', dependencyType: 'dependency_type', comments: 'comments', isMilestone: 'is_milestone',
   sortOrder: 'sort_order', parentTaskId: 'parent_task_id',
 };
-const DATE_COLUMNS = new Set(['start_date', 'end_date']);
+/** Set by a status change, never sent: read before a bulk status change and written back on undo (2026-12-12) */
+export const ACTUAL_DATE_COLUMNS = ['actual_start_date', 'actual_end_date'];
+const UNDO_COLUMNS = new Set([...Object.values(BULK_UPDATE_COLUMNS), ...ACTUAL_DATE_COLUMNS]);
+const DATE_COLUMNS = new Set(['start_date', 'end_date', ...ACTUAL_DATE_COLUMNS]);
 
 /** Task columns a summary task's roll-up (dates, %, status, totals) is worked out from */
 export const ROLLUP_COLUMNS = new Set(['start_date', 'end_date', 'estimated_days', 'progress_percentage', 'status', 'parent_task_id']);
@@ -667,7 +670,7 @@ class ChangeHistoryService {
   /** Previous values of the given columns, for bulk update / status undo */
   async readPrevious(taskIds: string[], columns: string[]): Promise<PreviousValues[]> {
     if (taskIds.length === 0 || columns.length === 0) return [];
-    const cols = columns.filter(c => Object.values(BULK_UPDATE_COLUMNS).includes(c));
+    const cols = columns.filter(c => UNDO_COLUMNS.has(c));
     const select = cols.map(c => (DATE_COLUMNS.has(c) ? `DATE_FORMAT(${c}, '%Y-%m-%d') AS ${c}` : c)).join(', ');
     const rows = await databaseService.query<any>(
       `SELECT id, ${select} FROM tasks WHERE id IN (${taskIds.map(() => '?').join(',')})`, taskIds,
@@ -792,7 +795,7 @@ class ChangeHistoryService {
       case 'bulk_update':
       case 'bulk_status': {
         const prev = (p.previous ?? []) as PreviousValues[];
-        const allowed = new Set(Object.values(BULK_UPDATE_COLUMNS));
+        const allowed = UNDO_COLUMNS;
         // Summary tasks above the tasks put back (old and new parents) roll up afterwards
         const rollupIds = prev.filter(p => Object.keys(p.values).some(c => ROLLUP_COLUMNS.has(c))).map(p => p.id);
         const parents: string[] = [];
@@ -944,6 +947,7 @@ const FIELD_LABELS: Record<string, string> = {
   start_date: 'start', end_date: 'finish', name: 'name', status: 'status', priority: 'priority', assigned_to: 'assigned to',
   progress_percentage: 'progress', estimated_days: 'duration', is_milestone: 'milestone', parent_task_id: 'group',
   dependency: 'link', dependency_type: 'link type', comments: 'notes', sort_order: 'row',
+  actual_start_date: 'actual start', actual_end_date: 'actual finish',
 };
 const MAX_LINES = 20;
 
@@ -958,7 +962,8 @@ async function describeChange(input: RecordInput): Promise<string[]> {
   const rows = await databaseService.query<any>(
     `SELECT id, name, DATE_FORMAT(start_date, '%Y-%m-%d') AS start_date, DATE_FORMAT(end_date, '%Y-%m-%d') AS end_date,
             status, priority, assigned_to, progress_percentage, estimated_days, is_milestone, parent_task_id,
-            dependency, dependency_type, comments, sort_order
+            dependency, dependency_type, comments, sort_order,
+            DATE_FORMAT(actual_start_date, '%Y-%m-%d') AS actual_start_date, DATE_FORMAT(actual_end_date, '%Y-%m-%d') AS actual_end_date
        FROM tasks WHERE id IN (${ids.map(() => '?').join(',')})`, ids,
   );
   const byId = new Map(rows.map((r: any) => [r.id, r]));
@@ -969,7 +974,7 @@ async function describeChange(input: RecordInput): Promise<string[]> {
   const count = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
   // Plain words, not system codes: "In progress → Done", "High", "Yes", "40%"
   const show = (col: string, v: unknown): string => {
-    if (col === 'start_date' || col === 'end_date') return shortDay(v);
+    if (DATE_COLUMNS.has(col)) return shortDay(v);
     if (v == null || v === '') return '—';
     if (col === 'status') return TASK_STATUS_LABEL[String(v)] ?? String(v);
     if (col === 'priority') return String(v).charAt(0).toUpperCase() + String(v).slice(1);

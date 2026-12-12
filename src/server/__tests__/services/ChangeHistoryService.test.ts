@@ -156,6 +156,14 @@ describe('ChangeHistoryService', () => {
       expect(params).toEqual(['in_progress', 't1', 's-1']);
     });
 
+    it('bulk status undo puts the actual dates back with the status, an empty date as empty (2026-12-12)', async () => {
+      withChange(row({ kind: 'bulk_status', undo_payload: JSON.stringify({ previous: [{ id: 't1', values: { status: 'in_progress', actual_start_date: '2026-12-01', actual_end_date: null } }] }) }));
+      await changeHistoryService.undo('s-1', 'c-1');
+      const [, sql, params] = queryOn.mock.calls.find(c => String(c[1]).startsWith('UPDATE tasks'))!;
+      expect(sql).toContain('SET status = ?, actual_start_date = ?, actual_end_date = ?');
+      expect(params).toEqual(['in_progress', '2026-12-01', null, 't1', 's-1']);
+    });
+
     it('bulk edit undo: the summary tasks above (before and after the put-back) roll up (2026-10-04)', async () => {
       // An indent undone: t1 goes back from under "launch" to under "phase" — both summaries follow
       withChange(row({ kind: 'bulk_update', undo_payload: JSON.stringify({ previous: [{ id: 't1', values: { parent_task_id: 'phase' } }, { id: 't2', values: { name: 'Old name' } }] }) }));
