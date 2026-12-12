@@ -1018,7 +1018,9 @@ Alternatively, in the browser DevTools → Network tab, block requests to `js.st
 | After **every** staging deploy | `npx playwright test --config playwright.staging-quick.config.ts` — everything except the heavy schedule files | ~2–3 min |
 | Before **every** prod release (no exceptions), and on staging whenever a change touches the schedule screens (Gantt, Table, Kanban or their hooks) | `npx playwright test --config playwright.staging-full.config.ts` — all of it, incl. `schedule-behaviour` (32 tests, 300-task plan) and `gantt-columns` | ~10 min |
 
-Both run one test at a time (`workers: 1`) so the machine doesn't run out of memory. A new spec goes in the full config's list; the quick config takes that list minus the heavy files, so it picks new specs up automatically.
+Both run one test at a time (`workers: 1`) so the machine doesn't run out of memory. A new spec goes in the full config's list; the quick config takes that list minus the heavy files, so it picks new specs up automatically. The real times are now about 26 minutes (quick) and 40 to 50 minutes (full), measured 2026-12-12. `playwright.staging.config.ts` is an old all-specs set: do not use it.
+
+Added 2026-12-12: `viewer-task-form.spec.ts` (what someone who cannot change the plan sees; it was run by hand before), `old-word-files.spec.ts` (Import does not offer .doc and says how to save as .docx; the Documents tab stores a .doc and shows a note instead of Analyse with AI) and `bulk-status-dates.spec.ts` (several tasks set to Done at once get actual dates; Schedule Review "Suspicious names" looks only at people on the plan). A spec that adds people to the company list removes them in `afterAll` with `removeTestPeople` (`e2e/qa-data.ts`). Still no staging check for sign-up or for reports.
 
 
 Playwright end-to-end tests cover critical user flows in the browser. Tests live in the `e2e/` directory and run against a local dev server.
