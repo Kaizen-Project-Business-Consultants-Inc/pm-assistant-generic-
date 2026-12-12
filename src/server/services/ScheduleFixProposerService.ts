@@ -372,6 +372,8 @@ export class ScheduleFixProposerService {
       const oldValue = {
         isMilestone: t?.isMilestone ?? false,
         estimatedDays: t?.estimatedDays ?? null,
+        // Start too (2026-12-12): the re-flow after Apply can move the task, and End alone could then land before Start
+        startDate: t?.startDate ?? null,
         endDate: t?.endDate ?? null,
       };
       try {
@@ -416,11 +418,14 @@ export class ScheduleFixProposerService {
 
     // 4) durations — correct estimatedDays to match the task's dates
     for (const f of ofType('set_duration')) {
-      const old = taskById.get(f.taskId!)?.estimatedDays ?? null;
+      const before = taskById.get(f.taskId!);
+      const old = before?.estimatedDays ?? null;
+      const oldStart = before?.startDate ? String(before.startDate).slice(0, 10) : null;
+      const oldEnd = before?.endDate ? String(before.endDate).slice(0, 10) : null;
       try {
         await scheduleService.updateTask(f.taskId!, { estimatedDays: f.newDuration });
         plan.update(f.taskId, { estimatedDays: f.newDuration });
-        applied.push({ op: 'restore_duration', taskId: f.taskId!, oldValue: old });
+        applied.push({ op: 'restore_duration', taskId: f.taskId!, oldValue: old, oldStart, oldEnd });
         appliedCount++;
         appliedFixIds.push(f.id);
       } catch (err: any) {
@@ -767,10 +772,11 @@ export class ScheduleFixProposerService {
             // { isMilestone, estimatedDays, endDate } snapshot — handle both.
             const ov = action.oldValue;
             if (ov && typeof ov === 'object') {
-              const o = ov as { isMilestone?: boolean; estimatedDays?: number | null; endDate?: string | null };
+              const o = ov as { isMilestone?: boolean; estimatedDays?: number | null; startDate?: string | null; endDate?: string | null };
               await scheduleService.updateTask(action.taskId!, {
                 isMilestone: Boolean(o.isMilestone),
                 estimatedDays: o.estimatedDays ?? undefined,
+                startDate: o.startDate ?? undefined,
                 endDate: o.endDate ?? undefined,
               } as any);
             } else {
@@ -784,7 +790,15 @@ export class ScheduleFixProposerService {
             await scheduleService.updateTask(action.taskId!, { parentTaskId: (action.oldValue as string | null) ?? null } as any);
             break;
           case 'restore_duration':
-            await scheduleService.updateTask(action.taskId!, { estimatedDays: (action.oldValue as number | null) ?? undefined } as any);
+            // The old Start and End go back WITH the old length. A length sent alone moves End to fit it, and the old
+            // length is the one that did not match the dates: Undo then left a wrong End whenever the baseline step
+            // below could not put it right (no Pre-review baseline). Start goes back too: the re-flow after Apply may
+            // have moved the task, and the old End alone could land before the new Start. An Apply from before
+            // 2026-12-12 recorded no dates: as before.
+            await scheduleService.updateTask(action.taskId!, {
+              estimatedDays: (action.oldValue as number | null) ?? undefined,
+              ...(action.oldStart && action.oldEnd ? { startDate: action.oldStart, endDate: action.oldEnd } : {}),
+            } as any);
             break;
           case 'readd_dependency':
             await scheduleService.addDependency(action.taskId!, action.dependencyId!, action.dependencyType ?? 'FS', action.lagDays ?? 0);

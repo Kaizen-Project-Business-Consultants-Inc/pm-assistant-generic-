@@ -152,13 +152,14 @@ describe('ScheduleFixProposerService', () => {
     ] } };
     vi.mocked(repo.findById).mockResolvedValue({ ...prop } as any);
     vi.mocked(scheduleService.findTasksByScheduleId).mockResolvedValue([
-      { id: 'b', name: 'Build', isMilestone: false, parentTaskId: undefined, estimatedDays: 1, dependencies: [] },
+      { id: 'b', name: 'Build', isMilestone: false, parentTaskId: undefined, estimatedDays: 1, startDate: '2026-10-05', endDate: '2026-10-22', dependencies: [] },
     ] as any);
 
     const res = await (await svc()).apply('s1', 'prop-1', ['dur1'], 'u1');
     expect(scheduleService.updateTask).toHaveBeenCalledWith('b', { estimatedDays: 14 });
     const log = reversalSteps(vi.mocked(repo.markApplied).mock.calls[0][1] as any[]);
-    expect(log.find((a: any) => a.op === 'restore_duration')).toMatchObject({ taskId: 'b', oldValue: 1 });
+    // the End before the fix is kept with the old length, for Undo (2026-12-12)
+    expect(log.find((a: any) => a.op === 'restore_duration')).toMatchObject({ taskId: 'b', oldValue: 1, oldStart: '2026-10-05', oldEnd: '2026-10-22' });
     expect(res.appliedCount).toBe(1);
   });
 
@@ -415,6 +416,24 @@ describe('ScheduleFixProposerService', () => {
     expect(repo.setStatus).toHaveBeenCalledWith('prop-1', 'undone');
     expect(res.score).toBe(63);
     void calls;
+  });
+
+  it('undo of a length fix puts the old Start and End back with the old length (a length alone would move End to fit it, and the re-flow after Apply may have moved the task); an older Apply without recorded dates is undone as before', async () => {
+    const { scheduleService } = await import('../../services/ScheduleService');
+    const { scheduleFixProposalRepository: repo } = await import('../../database/ScheduleFixProposalRepository');
+    vi.mocked(repo.findById).mockResolvedValue({
+      ...PROPOSAL, status: 'applied', baselineId: null, // the Pre-review baseline could not be made: nothing else restores the dates
+      appliedData: [
+        { op: 'restore_duration', taskId: 'b', oldValue: 1, oldStart: '2026-10-05', oldEnd: '2026-10-22' },
+        { op: 'restore_milestone', taskId: 'm', oldValue: { isMilestone: false, estimatedDays: 3, startDate: '2026-10-05', endDate: '2026-10-07' } },
+        { op: 'restore_duration', taskId: 'old', oldValue: 3 },
+      ],
+    } as any);
+    await (await svc()).undo('s1', 'prop-1', 'u1');
+    // all three together: the task is exactly as before Apply, wherever the re-flow had moved it
+    expect(scheduleService.updateTask).toHaveBeenCalledWith('b', { estimatedDays: 1, startDate: '2026-10-05', endDate: '2026-10-22' });
+    expect(scheduleService.updateTask).toHaveBeenCalledWith('m', { isMilestone: false, estimatedDays: 3, startDate: '2026-10-05', endDate: '2026-10-07' });
+    expect(scheduleService.updateTask).toHaveBeenCalledWith('old', { estimatedDays: 3 });
   });
 
   it("undo puts a phase's length back too, not only its dates (staging QA 2026-10-24: 44 days on a phase whose dates were back to 15)", async () => {

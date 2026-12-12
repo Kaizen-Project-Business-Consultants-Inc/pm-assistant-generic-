@@ -12,6 +12,9 @@ export interface AppliedAction {
   dependencyType?: 'FS' | 'SS' | 'FF' | 'SF';
   lagDays?: number;
   oldValue?: unknown; // prior isMilestone / prior parentTaskId / prior estimatedDays
+  /** op 'restore_duration' (since 2026-12-12): the task's Start and End before the fix, put back with the old length */
+  oldStart?: string | null;
+  oldEnd?: string | null;
   /** op 'applied_fixes' (not a reversal step; undo skips it): the fixes this Apply really made, and the new names typed for renames, so "Undo selected" can apply the ones that stay again */
   fixIds?: string[];
   names?: Record<string, string>;

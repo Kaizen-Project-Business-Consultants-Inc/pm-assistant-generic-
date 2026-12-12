@@ -34,6 +34,22 @@ export function actualDatesForStatus(
   return out;
 }
 
+type Row = { id: string; schedule_id: string; status: string; actual_start_date: string | null; actual_end_date: string | null };
+
+/** The SET clause for one task of a bulk status change, or null when its dates stay as they are */
+function datesToWrite(r: Row, status: string, day: string): { sets: string[]; params: unknown[] } | null {
+  const set = actualDatesForStatus({ status: r.status, actualStartDate: r.actual_start_date, actualEndDate: r.actual_end_date }, status, day);
+  // A start recorded later than the finish being stamped (a start of "tomorrow" is allowed, for time zones):
+  // the single-task save refuses that; here the start comes back to the finish day
+  const startAfter = set.actualStartDate === undefined ? r.actual_start_date : set.actualStartDate;
+  if (typeof set.actualEndDate === 'string' && startAfter && String(startAfter) > set.actualEndDate) set.actualStartDate = set.actualEndDate;
+  const sets: string[] = [];
+  const params: unknown[] = [];
+  if (set.actualStartDate !== undefined) { sets.push('actual_start_date = ?'); params.push(set.actualStartDate); }
+  if (set.actualEndDate !== undefined) { sets.push('actual_end_date = ?'); params.push(set.actualEndDate); }
+  return sets.length > 0 ? { sets, params } : null;
+}
+
 /**
  * For a bulk status change. Call BEFORE the statuses are written (it reads each task's status and
  * actual dates as they stand); the function it returns writes the dates for the tasks that were
@@ -50,28 +66,20 @@ export async function planActualDates(
       `SELECT id, schedule_id, status, DATE_FORMAT(actual_start_date, '%Y-%m-%d') AS actual_start_date,
               DATE_FORMAT(actual_end_date, '%Y-%m-%d') AS actual_end_date
          FROM tasks WHERE id IN (${ids.map(() => '?').join(',')})`, ids,
-    )) as Array<{ id: string; schedule_id: string; status: string; actual_start_date: string | null; actual_end_date: string | null }>;
+    )) as Row[];
     for (const r of rows) {
       const change = wanted.get(r.id);
-      if (!change || change.scheduleId !== r.schedule_id) continue;
-      const set = actualDatesForStatus({ status: r.status, actualStartDate: r.actual_start_date, actualEndDate: r.actual_end_date }, change.status, day);
-      // A start recorded later than the finish being stamped (a start of "tomorrow" is allowed, for time zones):
-      // the single-task save refuses that; here the start comes back to the finish day
-      const startAfter = set.actualStartDate === undefined ? r.actual_start_date : set.actualStartDate;
-      if (typeof set.actualEndDate === 'string' && startAfter && String(startAfter) > set.actualEndDate) set.actualStartDate = set.actualEndDate;
-      const sets: string[] = [];
-      const params: unknown[] = [];
-      if (set.actualStartDate !== undefined) { sets.push('actual_start_date = ?'); params.push(set.actualStartDate); }
-      if (set.actualEndDate !== undefined) { sets.push('actual_end_date = ?'); params.push(set.actualEndDate); }
-      if (sets.length === 0) continue;
-      const key = JSON.stringify([sets, params]);
+      const write = change && change.scheduleId === r.schedule_id ? datesToWrite(r, change.status, day) : null;
+      if (!write) continue;
+      const key = JSON.stringify([write.sets, write.params]);
       const group = groups.get(key);
       if (group) group.ids.push(r.id);
-      else groups.set(key, { sets, params, ids: [r.id] });
+      else groups.set(key, { ...write, ids: [r.id] });
     }
   }
   return async (write, savedIds) => {
     for (const g of groups.values()) {
+      // eslint-disable-next-line no-restricted-syntax -- not a list search: savedIds is a Set, and each task is in one group only
       const ids = savedIds ? g.ids.filter(id => savedIds.has(id)) : g.ids;
       if (ids.length === 0) continue;
       // eslint-disable-next-line no-await-in-loop -- one statement per distinct change (at most a handful: set start, set finish, clear)
