@@ -67,3 +67,14 @@ export async function makeTask(page: Page, scheduleId: string, body: Record<stri
 export async function archiveProject(page: Page, projectId: string) {
   await page.request.post(`/api/v1/projects/${projectId}/archive`, { data: {} });
 }
+
+/**
+ * Remove the people a spec added to the company's list (their names carry the spec's stamp).
+ * Without this each run left its people behind; on 2026-12-12 the list had grown long enough
+ * that the Team Planner drag test could no longer reach its target row.
+ */
+export async function removeTestPeople(page: Page, stamp: string) {
+  const r = await page.request.get('/api/v1/resources');
+  const people = ((await r.json().catch(() => ({}))).resources ?? []) as Array<{ id: string; name: string }>;
+  for (const p of people.filter(x => x.name.includes(stamp))) await page.request.delete(`/api/v1/resources/${p.id}`);
+}

@@ -1,5 +1,5 @@
 import { test, expect, Page } from '@playwright/test';
-import { signedIn, makeProject, archiveProject } from './qa-data';
+import { signedIn, makeProject, archiveProject, removeTestPeople } from './qa-data';
 import { STAGING_USER } from './staging-helpers';
 import { openSchedule, getTasks, tableHeaders } from './schedule-helpers';
 
@@ -38,6 +38,7 @@ test.beforeAll(async ({ browser }) => {
 
 test.afterAll(async () => {
   if (projectId) await archiveProject(page, projectId);
+  await removeTestPeople(page, stamp);
   await page.context().close();
 });
 
