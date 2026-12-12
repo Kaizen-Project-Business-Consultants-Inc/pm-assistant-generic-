@@ -59,6 +59,17 @@ for (const view of ['Table', 'Gantt'] as const) {
     await grid.focus();
     await expect(grid).toHaveAttribute('aria-activedescendant', /-name$/);
     await expect(grid).toHaveAccessibleDescription(/Enter or F2 on a task's name opens the task/);
+    if (view === 'Table') {
+      // nothing a viewer can never use: no tick boxes, no bin button, and the right-click menu only opens the task
+      await expect(grid.locator('input[type="checkbox"]')).toHaveCount(0);
+      await expect(grid.getByRole('button', { name: /^Delete / })).toHaveCount(0);
+      await grid.getByRole('rowheader').first().click({ button: 'right' });
+      const menu = viewer.getByRole('menu', { name: 'Row menu' });
+      await expect(menu.getByRole('menuitem')).toHaveText(['Open Task']);
+      await viewer.keyboard.press('Escape');
+      await expect(menu).toHaveCount(0);
+      await grid.focus();
+    }
     // keys that would change a plan do nothing for a viewer
     await viewer.keyboard.press('Delete');
     await viewer.keyboard.press('x');

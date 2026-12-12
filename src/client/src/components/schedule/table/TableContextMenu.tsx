@@ -16,7 +16,8 @@ interface TableContextMenuProps {
   /** Which of Outdent / Indent apply to the right-clicked row (or the selection it is in) */
   indentItems: { outdent: boolean; indent: boolean };
   onIndent: (direction: IndentDirection) => void;
-  onDelete: (taskIds: string[]) => void;
+  /** None: the plan can't be changed. No Delete line, and the task opens to read ("Open Task") */
+  onDelete?: (taskIds: string[]) => void;
   onClose: () => void;
 }
 
@@ -81,7 +82,7 @@ export const TableContextMenu = React.memo(function TableContextMenu({
         className="w-full text-left px-3 py-1.5 text-xs text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-700 flex items-center gap-2"
         onClick={() => { onTaskClick(task); onClose(); }}
       >
-        <Pencil className="w-3.5 h-3.5" /> Edit Task
+        <Pencil className="w-3.5 h-3.5" /> {onDelete ? 'Edit Task' : 'Open Task'}
       </button>
       {indentItems.outdent && (
         <button
@@ -103,25 +104,27 @@ export const TableContextMenu = React.memo(function TableContextMenu({
           <CornerDownRight className="w-3.5 h-3.5" /> Indent
         </button>
       )}
-      <div role="separator" className="border-t border-gray-200 dark:border-gray-700 my-1" />
-      <button
-          type="button"
-          role="menuitem"
-        className="w-full text-left px-3 py-1.5 text-xs text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 flex items-center gap-2"
-        onClick={() => {
-          const ids = new Set(selectedIds);
-          ids.add(task.id);
-          onDelete(Array.from(ids));
-          onClose();
-        }}
-      >
-        <Trash2 className="w-3.5 h-3.5" />
-        {selectedIds.size > 0 && !selectedIds.has(task.id)
-          ? `Delete ${selectedIds.size + 1} Tasks`
-          : selectedIds.size > 1
-          ? `Delete ${selectedIds.size} Tasks`
-          : 'Delete Task'}
-      </button>
+      {onDelete && (<>
+        <div role="separator" className="border-t border-gray-200 dark:border-gray-700 my-1" />
+        <button
+            type="button"
+            role="menuitem"
+          className="w-full text-left px-3 py-1.5 text-xs text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 flex items-center gap-2"
+          onClick={() => {
+            const ids = new Set(selectedIds);
+            ids.add(task.id);
+            onDelete(Array.from(ids));
+            onClose();
+          }}
+        >
+          <Trash2 className="w-3.5 h-3.5" />
+          {selectedIds.size > 0 && !selectedIds.has(task.id)
+            ? `Delete ${selectedIds.size + 1} Tasks`
+            : selectedIds.size > 1
+            ? `Delete ${selectedIds.size} Tasks`
+            : 'Delete Task'}
+        </button>
+      </>)}
     </div>
   );
 });

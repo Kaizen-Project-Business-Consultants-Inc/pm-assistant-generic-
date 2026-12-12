@@ -29,7 +29,8 @@ interface TableHeaderRowProps {
   onResizeStart: (e: React.MouseEvent, colKey: string, currentWidth: number) => void;
   onAutoFitColumn: (colKey: ColumnKey) => void;
   allSelected: boolean;
-  onToggleSelectAll: () => void;
+  /** None: the plan can't be changed, so there is nothing to tick rows for (no select-all box) */
+  onToggleSelectAll?: () => void;
 }
 
 /** The lines of a Table heading's menu */
@@ -115,13 +116,15 @@ export const TableHeaderRow = React.memo(function TableHeaderRow({
       <th className="w-16 px-2 py-2.5" scope="col">
         <div className="flex items-center gap-1">
           <span className="w-5" aria-hidden="true" />
-          <input
-            type="checkbox"
-            checked={allSelected}
-            aria-label="Select all tasks"
-            onChange={onToggleSelectAll}
-            className="rounded border-gray-300 dark:border-gray-600 text-primary-600 focus:ring-primary-500 h-3.5 w-3.5 cursor-pointer"
-          />
+          {onToggleSelectAll && (
+            <input
+              type="checkbox"
+              checked={allSelected}
+              aria-label="Select all tasks"
+              onChange={onToggleSelectAll}
+              className="rounded border-gray-300 dark:border-gray-600 text-primary-600 focus:ring-primary-500 h-3.5 w-3.5 cursor-pointer"
+            />
+          )}
         </div>
       </th>
       {visibleColumns.map((col, colIdx) => (

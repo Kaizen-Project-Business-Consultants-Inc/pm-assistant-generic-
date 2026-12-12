@@ -1439,7 +1439,7 @@ export function TableView({ tasks, allTasks, scheduleName, onBulkLink, onGroupTa
       {onMoveTasks && <IndentNotice notice={indentNotice} />}
 
       {/* Bulk action bar */}
-      {someSelected && (
+      {someSelected && onTaskUpdate && (
         <TableBulkActionBar
           selectedCount={selectedIds.size}
           bulkStatus={bulkStatus}
@@ -1477,7 +1477,7 @@ export function TableView({ tasks, allTasks, scheduleName, onBulkLink, onGroupTa
           role="treegrid"
           aria-describedby={TABLE_GRID_HELP_ID}
           aria-rowcount={ariaRowCount}
-          aria-multiselectable={true}
+          aria-multiselectable={!!onTaskUpdate}
           tabIndex={0}
           style={{ minWidth: '100%' }}
         >
@@ -1504,7 +1504,7 @@ export function TableView({ tasks, allTasks, scheduleName, onBulkLink, onGroupTa
               onResizeStart={handleResizeStart}
               onAutoFitColumn={autoFitColumn}
               allSelected={allSelected}
-              onToggleSelectAll={toggleSelectAll}
+              onToggleSelectAll={onTaskUpdate ? toggleSelectAll : undefined}
             />
           </thead>
           <tbody ref={tbodyRef}>
@@ -1526,7 +1526,7 @@ export function TableView({ tasks, allTasks, scheduleName, onBulkLink, onGroupTa
                     aria-level={groupBy ? 2 : (levelMap.get(task.id) || 0) + 1}
                     // grouped: nothing is nested under a summary, so it has no open/closed state
                     aria-expanded={isSummary && !groupBy ? !collapsedSummaries.has(task.id) : undefined}
-                    aria-selected={isSelected}
+                    aria-selected={onTaskUpdate ? isSelected : undefined}
                     style={{ height: ROW_H }}
                     className={`border-b border-gray-100 dark:border-gray-700 hover:bg-blue-50/40 dark:hover:bg-blue-900/10 transition-all duration-150 group cursor-pointer [&>td]:py-0 [&>td]:whitespace-nowrap [&>td]:text-center ${riskBorder} ${summaryTaskIds.has(task.id) ? 'font-semibold bg-gray-100/80 dark:bg-gray-700/40' : rowIdx % 2 === 1 ? 'bg-gray-50/60 dark:bg-gray-800/30' : ''} ${isSelected ? 'bg-primary-50/40 dark:bg-primary-900/20' : ''} ${activeTaskId === task.id ? 'ring-1 ring-inset ring-primary-200 dark:ring-primary-700 bg-primary-50/60 dark:bg-primary-900/30' : ''} ${focusTaskId === task.id || highlightTaskIds?.has(task.id) ? '!bg-amber-100 dark:!bg-amber-900/40 ring-2 ring-inset ring-amber-400 dark:ring-amber-500' : ''} ${isDragTarget ? 'border-t-2 border-t-primary-400' : ''} ${rowDrag?.taskId === task.id ? 'relative z-10 scale-[1.02] shadow-lg shadow-primary-200/40 dark:shadow-primary-900/60 bg-primary-50 dark:bg-primary-900/40 opacity-90' : ''}`}
                     onClick={() => onTaskSelect?.(task)}
@@ -1546,14 +1546,17 @@ export function TableView({ tasks, allTasks, scheduleName, onBulkLink, onGroupTa
                         ) : (
                           <span className="w-5" aria-hidden="true" />
                         )}
-                        <input
-                          type="checkbox"
-                          checked={isSelected}
-                          aria-label={`Select ${task.name}`}
-                          onChange={() => toggleSelect(task.id)}
-                          onClick={(e) => e.stopPropagation()}
-                          className="rounded border-gray-300 dark:border-gray-600 text-primary-600 focus:ring-primary-500 h-3.5 w-3.5 cursor-pointer"
-                        />
+                        {/* Ticking rows is for acting on them (bulk change, delete): not shown to someone who cannot change the plan */}
+                        {onTaskUpdate && (
+                          <input
+                            type="checkbox"
+                            checked={isSelected}
+                            aria-label={`Select ${task.name}`}
+                            onChange={() => toggleSelect(task.id)}
+                            onClick={(e) => e.stopPropagation()}
+                            className="rounded border-gray-300 dark:border-gray-600 text-primary-600 focus:ring-primary-500 h-3.5 w-3.5 cursor-pointer"
+                          />
+                        )}
                       </div>
                     </td>
 
@@ -1565,8 +1568,8 @@ export function TableView({ tasks, allTasks, scheduleName, onBulkLink, onGroupTa
                         <button
                           onClick={() => onTaskClick(task)}
                           className="p-1 rounded hover:bg-gray-200 dark:hover:bg-gray-700"
-                          title="Edit task"
-                          aria-label={`Edit ${task.name}`}
+                          title={onTaskUpdate ? 'Edit task' : 'Open task'}
+                          aria-label={`${onTaskUpdate ? 'Edit' : 'Open'} ${task.name}`}
                         >
                           <Pencil className="w-3.5 h-3.5 text-gray-500 dark:text-gray-400" />
                         </button>
@@ -1587,14 +1590,16 @@ export function TableView({ tasks, allTasks, scheduleName, onBulkLink, onGroupTa
                             <PlusCircle className="w-3.5 h-3.5 text-gray-500 dark:text-gray-400 hover:text-green-600" />
                           </button>
                         )}
-                        <button
-                          onClick={() => handleRowDelete(task.id)}
-                          className="p-1 rounded hover:bg-red-100 dark:hover:bg-red-900/20"
-                          title="Delete task"
-                          aria-label={`Delete ${task.name}`}
-                        >
-                          <Trash2 className="w-3.5 h-3.5 text-gray-500 dark:text-gray-400 hover:text-red-500" />
-                        </button>
+                        {onTaskUpdate && (
+                          <button
+                            onClick={() => handleRowDelete(task.id)}
+                            className="p-1 rounded hover:bg-red-100 dark:hover:bg-red-900/20"
+                            title="Delete task"
+                            aria-label={`Delete ${task.name}`}
+                          >
+                            <Trash2 className="w-3.5 h-3.5 text-gray-500 dark:text-gray-400 hover:text-red-500" />
+                          </button>
+                        )}
                       </div>
                     </td>
                   </tr>
@@ -1774,7 +1779,7 @@ export function TableView({ tasks, allTasks, scheduleName, onBulkLink, onGroupTa
           onTaskClick={onTaskClick}
           indentItems={menuIndentItems}
           onIndent={(direction) => moveRows?.(direction, menuTargetIds(contextMenu.task.id, selectedIds))}
-          onDelete={handleDeleteTasks}
+          onDelete={onTaskUpdate ? handleDeleteTasks : undefined}
           onClose={() => setContextMenu(null)}
         />
       )}

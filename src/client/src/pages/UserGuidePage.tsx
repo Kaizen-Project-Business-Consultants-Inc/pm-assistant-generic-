@@ -77,6 +77,7 @@ const sections: Section[] = [
       'Want to see every feature filled in? Load it in Settings → Sample project (company owner or PMO). It is read-only, never counts in your totals, and can be removed any time',
       'The person who set up the company (the owner) can do everything a PMO can — every project and the company-wide settings — whatever role they picked',
       "Clicking a task's name (or its pencil; by keyboard in the Table or Gantt: Tab onto the task list, arrow to a task, Enter or F2 on its name) as someone who can't change the plan opens Task details: a View only note, locked fields, and no Add person, Add Predecessor, remove or Mark done buttons",
+      "In the Table, someone who can't change the plan sees no row tick boxes and no Delete button; right-clicking a row offers only Open Task",
       "Team members, viewers and the other non-manager roles open Dashboard, Projects, Lessons, Reports, AI Query, their personal pages, and everything inside their projects; typing the address of a company-wide page your role can't use takes you to the Dashboard",
       "Billing (plan, payment, AI top-ups, seats) is the company owner's: others see the plan and AI usage on Account, without the billing buttons",
       'Something not in your plan? A "Part of a paid plan" window shows the plans; nothing you have set up is lost',

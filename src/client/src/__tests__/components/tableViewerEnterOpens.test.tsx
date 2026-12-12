@@ -69,3 +69,32 @@ describe('Table: Enter on a task name', () => {
     expect(container.querySelector('td[role="rowheader"] input[type="text"]')).not.toBeNull();
   });
 });
+
+describe('Table: someone who cannot change the plan is not shown what they cannot use (2026-12-12)', () => {
+  it('no tick boxes, no row Delete button, and the right-click menu only opens the task', () => {
+    const onTaskClick = vi.fn();
+    const { container, queryByLabelText, queryByRole, getByRole, getAllByText } = mount({ onTaskClick });
+    expect(container.querySelectorAll('input[type="checkbox"]').length).toBe(0);
+    expect(queryByLabelText('Select all tasks')).toBeNull();
+    expect(queryByLabelText('Delete Alpha')).toBeNull();
+    expect(queryByLabelText('Open Alpha')).not.toBeNull();
+    act(() => { getAllByText('Alpha')[0].dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 10, clientY: 10 })); });
+    const menu = getByRole('menu', { name: 'Row menu' });
+    const items = Array.from(menu.querySelectorAll('[role="menuitem"]')).map(b => b.textContent?.trim());
+    expect(items).toEqual(['Open Task']);
+    expect(queryByRole('separator')).toBeNull();
+    act(() => { (menu.querySelector('[role="menuitem"]') as HTMLElement).click(); });
+    expect(onTaskClick.mock.calls[0][0].id).toBe('a');
+  });
+
+  it('someone who can change the plan still has the tick boxes, the row Delete button and Delete in the menu', () => {
+    const { container, queryByLabelText, getByRole, getAllByText } = mount({ onTaskClick: vi.fn(), onTaskUpdate: vi.fn() });
+    expect(container.querySelectorAll('input[type="checkbox"]').length).toBe(3); // select-all + one per task
+    expect(queryByLabelText('Delete Alpha')).not.toBeNull();
+    expect(queryByLabelText('Edit Alpha')).not.toBeNull();
+    act(() => { getAllByText('Alpha')[0].dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 10, clientY: 10 })); });
+    const items = Array.from(getByRole('menu', { name: 'Row menu' }).querySelectorAll('[role="menuitem"]')).map(b => b.textContent?.trim());
+    expect(items).toContain('Edit Task');
+    expect(items).toContain('Delete Task');
+  });
+});
