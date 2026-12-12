@@ -1,5 +1,9 @@
 # Recent changes and open items (rolling log — newest first)
 
+## 2026-12-11 — Table: Enter on a task name opens the task for someone who cannot change the plan
+- `TableView.tsx` hands the keyboard hook `editOrOpen`: with `onTaskUpdate` it edits as before; without it, Enter/F2 on the name calls `onTaskClick` (the same thing their click does since 7d678c94). Other cells: nothing. The Table's hidden keyboard help for a read-only plan now says so (`TABLE_READ_ONLY_HELP`; the Gantt keeps the old text). Test `tableViewerEnterOpens.test.tsx`.
+- NOT done, needs its own plan: the Gantt. Its keyboard grid is switched off for viewers (`useGridKeyboard` returns early without `onTaskUpdate`), so a keyboard-only viewer cannot reach a row there at all.
+
 ## 2026-12-11 — Import screen wording (user approved the text)
 - `ImportModal.tsx` upload box: file types and the 5 MB limit on separate lines; "AI suggests tasks for you to review before anything is added" (true: the list has tick boxes and editable name/length); Microsoft Project line says a .mpp can't be uploaded and names "XML Format (*.xml)". "Analysing", "AI is reading your document and suggesting tasks". Teams list pill "Already analysed". One behaviour fix found while testing: the first step never showed its error (a too-large or unreadable file, or a document with no tasks, did nothing visible); it now shows the message there (`role="alert"`) and clears it when another file is picked. Test: `importModalWording.test.tsx`. USER_GUIDE import section now mentions the PDF/Word/text path.
 

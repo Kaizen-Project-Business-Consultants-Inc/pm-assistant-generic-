@@ -25,7 +25,7 @@ import { useUnmountSafeTimeouts } from './shared/hooks/useUnmountSafeTimeouts';
 import { useGridCellState } from './shared/hooks/useGridKeyboardPaste';
 import { useTableKeyboard } from './table/hooks/useTableKeyboard';
 import { planRowDrop } from './table/rowDrop';
-import { GridKeyboardHelp, TABLE_GRID_HELP_ID, TABLE_GRID_CELLS, gridCellId } from './shared/GridKeyboardHelp';
+import { GridKeyboardHelp, TABLE_GRID_HELP_ID, TABLE_GRID_CELLS, TABLE_READ_ONLY_HELP, gridCellId } from './shared/GridKeyboardHelp';
 import {
   barColors, priorityColors, priorityOptions,
   formatDate,
@@ -679,11 +679,18 @@ export function TableView({ tasks, allTasks, scheduleName, onBulkLink, onGroupTa
   // Keyboard: Delete, copy/paste, Ctrl+D, Tab indent, Escape, arrows / Enter / F2; focus back on
   // a cell after editing (table/hooks/useTableKeyboard; the steps shared with the Gantt grid are
   // in shared/hooks/useGridKeyboardPaste)
+  // Enter / F2 on a cell: edit it. Someone who cannot change the plan has nothing to edit, so on the
+  // task's name the key opens the task, as their click does (keyboard access, same as the mouse).
+  const editOrOpen = useCallback((taskId: string, field: EditableField, task: GanttTask) => {
+    if (onTaskUpdate) startEditing(taskId, field, task);
+    else if (field === 'name') onTaskClick(task);
+  }, [onTaskUpdate, startEditing, onTaskClick]);
+
   useTableKeyboard({
     tasks, visibleSorted, rowTasks, visibleFieldOrder, selectedIds, activeTaskId, editingCell,
     focusedCell, setFocusedCell, copiedValue, setCopiedValue, copiedTasks, setCopiedTasks, flashPaste,
     contextMenu, setContextMenu, onTaskUpdate, onIndent: moveRows, onDuplicateTasks, onTaskSelect,
-    startEditing, getTaskFieldValue, handleBulkDelete, handleDeleteTasks, showBulkSuccess,
+    startEditing: editOrOpen, getTaskFieldValue, handleBulkDelete, handleDeleteTasks, showBulkSuccess,
     workCalendar, rowNumToTaskId,
   });
 
@@ -1739,7 +1746,7 @@ export function TableView({ tasks, allTasks, scheduleName, onBulkLink, onGroupTa
           </tbody>
         </table>
       </div>
-      <GridKeyboardHelp id={TABLE_GRID_HELP_ID} editable={!!(onTaskUpdate || onBulkUpdate)} focusedCell={editingCell ? null : focusedCell} taskById={taskById} gridRef={tableRef} cellPrefix={TABLE_GRID_CELLS} />
+      <GridKeyboardHelp id={TABLE_GRID_HELP_ID} editable={!!(onTaskUpdate || onBulkUpdate)} readOnlyHelp={TABLE_READ_ONLY_HELP} focusedCell={editingCell ? null : focusedCell} taskById={taskById} gridRef={tableRef} cellPrefix={TABLE_GRID_CELLS} />
 
       {/* Notes popup editor */}
       {notesPopup && (
