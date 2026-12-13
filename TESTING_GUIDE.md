@@ -1022,6 +1022,8 @@ Both run one test at a time (`workers: 1`) so the machine doesn't run out of mem
 
 Added 2026-12-12: `viewer-task-form.spec.ts` (what someone who cannot change the plan sees; it was run by hand before), `old-word-files.spec.ts` (Import does not offer .doc and says how to save as .docx; the Documents tab stores a .doc and shows a note instead of Analyse with AI) and `bulk-status-dates.spec.ts` (several tasks set to Done at once get actual dates; Schedule Review "Suspicious names" looks only at people on the plan). A spec that adds people to the company list removes them in `afterAll` with `removeTestPeople` (`e2e/qa-data.ts`). Still no staging check for sign-up or for reports.
 
+Added 2026-12-13: `sign-up.spec.ts` (a visitor fills the sign-up form and reaches "Confirm your email"; sign-in is refused until the email is confirmed; the same email cannot sign up twice). It uses the email provider’s test mailbox (`delivered+<label>@resend.dev`), so a real confirmation email is sent and reaches nobody. Each run leaves one unconfirmed account on staging (no company database is built until an email is confirmed). It needs the human check (Turnstile) off on staging, as on production: the keys in staging’s `.env` were commented out on 2026-12-13 (backup `.env.bak-2026-12-13-before-turnstile-off`). Never run it against production.
+
 
 Playwright end-to-end tests cover critical user flows in the browser. Tests live in the `e2e/` directory and run against a local dev server.
 
