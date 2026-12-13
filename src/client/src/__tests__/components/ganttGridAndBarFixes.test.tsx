@@ -14,6 +14,7 @@ vi.mock('../../services/api', () => ({ apiService: api }));
 
 import { ResourcePickerDropdown } from '../../components/schedule/ResourcePickerDropdown';
 import { GanttTimelineBar } from '../../components/schedule/gantt/GanttTimelineBar';
+import { barColors, criticalBarColors } from '../../components/schedule/gantt/types';
 
 const wrap = (ui: React.ReactNode) => {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -95,7 +96,7 @@ describe('GanttTimelineBar — the progress handle is reachable under the name l
       <GanttTimelineBar
         task={task} idx={0} left={10} width={width} top={0} barH={20} pct={20}
         isCritical={false} isSelected={false} isOverallocated={false} isParent={false} isDragging={false}
-        canDrag isDepDrawSource={false} floatDays={0} dayPx={40} colors={{ bg: '#eee', fill: '#333', text: '#000' }}
+        canDrag isDepDrawSource={false} floatDays={0} dayPx={40} colors={{ bg: '#eee', bar: '#ccc', fill: '#333', text: '#000' }}
         taskById={new Map([['t1', task]])} rowNumMap={new Map([['t1', 1]])} getDepHealth={() => 'satisfied'}
         onBarMouseDown={onBarMouseDown} onBarClick={vi.fn()} onProgressMouseDown={onProgressMouseDown}
         hasOnTaskUpdate
@@ -111,6 +112,13 @@ describe('GanttTimelineBar — the progress handle is reachable under the name l
     // the handle is there and starts a progress drag, not a bar move
     const handle = container.querySelector('div[title^="Progress:"]') as HTMLElement;
     expect(handle).toBeTruthy();
+  });
+
+  it('the bar is drawn in the solid bar colour, not the pale label tint (2026-12-13)', () => {
+    const { container } = renderBar(200);
+    const body = container.querySelector('div.absolute.inset-0.rounded') as HTMLElement;
+    // jsdom reports colours as rgb(); #ccc = rgb(204, 204, 204)
+    expect(body.style.backgroundColor.replace(/\s/g, '')).toMatch(/^(#ccc|rgb\(204,204,204\))$/);
   });
 
   it('pressing the handle starts a progress drag, not a bar move', () => {
@@ -138,5 +146,29 @@ describe('TableView — a task link reaches an off-screen row in a long (virtual
   });
   it('knows, on every render, whether rows are virtualised and in what order', () => {
     expect(src).toContain('virtualRowsRef.current = { on: useVirtualization, rows: bodyRows };');
+  });
+});
+
+/**
+ * Bar colours (2026-12-13): bars became solid mid tones so they stand out on the chart. The name
+ * written on a bar must stay readable on the bar itself and on its done part (the fill colour at
+ * half strength over the bar): WCAG AA, 4.5:1.
+ */
+describe('barColors — the name on a bar is readable on every status colour', () => {
+  const rgb = (hex: string) => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
+  const lum = (c: number[]) => {
+    const [r, g, b] = c.map(v => { const x = v / 255; return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; });
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  };
+  const contrast = (a: number[], b: number[]) => { const [hi, lo] = [lum(a), lum(b)].sort((x, y) => y - x); return (hi + 0.05) / (lo + 0.05); };
+  const mix = (top: number[], under: number[], alpha: number) => top.map((v, i) => v * alpha + under[i] * (1 - alpha));
+
+  // the done part is the fill at 0.5 on a task bar and 0.7 on a parent's bar (GanttTimelineBar)
+  it.each([...Object.entries(barColors), ['critical path', criticalBarColors] as const])('%s', (_status, c) => {
+    expect(contrast(rgb(c.text), rgb(c.bar))).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(rgb(c.text), mix(rgb(c.fill), rgb(c.bar), 0.5))).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(rgb(c.text), mix(rgb(c.fill), rgb(c.bar), 0.7))).toBeGreaterThanOrEqual(4.5);
+    // a bar is clearly darker than the label tint it replaced
+    expect(lum(rgb(c.bar))).toBeLessThan(lum(rgb(c.bg)));
   });
 });

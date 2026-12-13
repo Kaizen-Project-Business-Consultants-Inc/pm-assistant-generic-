@@ -151,6 +151,21 @@ export function GanttGridPanel({
   const rowCount = 1 + rows.length + (hasInlineRow ? 1 : 0) + quickAddCount;
   const rowIndexOf = (rowIdx: number) => 2 + rowIdx
     + (hasInlineRow && (inlineInsertIsBefore ? rowIdx >= inlineInsertIdx : rowIdx > inlineInsertIdx) ? 1 : 0);
+  // Faint lines between the columns, drawn as each row's background (index.css .grid-col-lines):
+  // one 1px line at the right edge of every column on screen but the last. The cells are not as
+  // tall as the row, so borders on them would not reach from row to row. The open-task column is
+  // last and every row has its cell, headed or not, so the line before it is always drawn.
+  const lineXs: number[] = [];
+  let lineX = 0;
+  for (const col of orderedColumns) {
+    if (col.key === 'editIcon' || !isColVisible(col)) continue;
+    lineX += getColWidth(col);
+    lineXs.push(lineX);
+  }
+  const gridLineVars = {
+    '--grid-line-image': lineXs.map(() => 'linear-gradient(var(--grid-line), var(--grid-line))').join(', ') || 'none',
+    '--grid-line-position': lineXs.map(x => `${x - 1}px 0`).join(', ') || '0 0',
+  } as React.CSSProperties;
   return (
     <>
     {/* One Tab stop: tabbing onto the grid starts list mode on the active or first row (useGridFocusScope) */}
@@ -162,8 +177,8 @@ export function GanttGridPanel({
       aria-rowcount={rowCount}
       aria-multiselectable={onBulkUpdate ? true : undefined}
       tabIndex={0}
-      className="flex-shrink-0 overflow-y-auto overflow-x-auto scrollbar-hide focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary-500"
-      style={{ width: panelMode === 'table' ? '100%' : tableWidth }}
+      className="grid-col-lines flex-shrink-0 overflow-y-auto overflow-x-auto scrollbar-hide focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary-500"
+      style={{ width: panelMode === 'table' ? '100%' : tableWidth, ...gridLineVars }}
     >
       {/* Table header */}
       <GanttLeftPanelHeader

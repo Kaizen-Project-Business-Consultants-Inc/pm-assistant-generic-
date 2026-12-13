@@ -22,7 +22,7 @@ export const GanttLegend = React.memo(function GanttLegend({
         <div key={key} className="flex items-center gap-1.5">
           <div
             className="w-3 h-2.5 rounded-sm"
-            style={{ backgroundColor: barColors[key]?.fill || '#9ca3af' }}
+            style={{ backgroundColor: barColors[key]?.bar || '#9ca3af', border: `1px solid ${barColors[key]?.fill || '#9ca3af'}` }}
           />
           <span className="text-xs text-gray-500 dark:text-gray-400">{label}</span>
         </div>

@@ -545,7 +545,8 @@ The default schedule view. Displays tasks as horizontal bars on a timeline:
 
 - **Timescale zoom**: Use the **D | W | M | Q | Y** buttons in the toolbar to switch between Day, Week, Month (default), Quarter, and Year zoom levels. A **two-tier header** shows coarser units on top (e.g. months) and finer units below (e.g. weeks). Your zoom choice is remembered per schedule.
 - **Bar length** represents task duration (start to end date).
-- **Bar color** indicates status (blue for in progress, green for completed, gray for pending).
+- **Bar color** indicates status: gray for not started, green for on track, amber for late, blue for completed, red for blocked (the key under the chart shows them). Bars are solid so they stand out on the chart; the darker part of a bar is the work done so far.
+- **Column lines**: faint lines separate the columns in the Gantt's task list and in the Table view, so a value is easy to follow down a long plan.
 - **Progress fill** shows completion percentage within each bar.
 - **Resizable panel splitter**: Drag the vertical bar between the task table and the Gantt timeline to resize the panels. The default split is 45% table / 55% timeline, adapting to your screen width. Your chosen width is remembered per schedule. Drag right to reveal more columns, drag left to give more room to the timeline.
 - **Left panel columns**: #, Task Name, Pred, Succ, Start, End, Duration, Work, %, Priority, Assigned, Status. By default only 6 essentials are visible (Pred, Start, End, Duration, %, Status) plus the always-shown # and Task Name. Toggle additional columns on via the Columns picker.

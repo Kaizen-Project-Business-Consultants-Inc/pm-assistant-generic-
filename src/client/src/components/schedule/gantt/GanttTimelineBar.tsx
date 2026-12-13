@@ -37,7 +37,7 @@ export interface GanttTimelineBarProps {
   // Data
   floatDays: number;
   dayPx: number;
-  colors: { bg: string; fill: string; text: string };
+  colors: { bg: string; bar: string; fill: string; text: string };
   // For tooltip
   taskById: ReadonlyMap<string, GanttTask>;
   rowNumMap: Map<string, number>;
@@ -208,10 +208,10 @@ export const GanttTimelineBar = React.memo(function GanttTimelineBar({
     >
       {/* Background bar */}
       <div
-        className="absolute inset-0 rounded-sm"
+        className="absolute inset-0 rounded"
         style={{
-          backgroundColor: colors.bg,
-          border: isSelected ? '2px solid #3b82f6' : isCritical ? '2px solid #dc2626' : (riskLevel === 'late' || riskLevel === 'critical') ? '2px solid #ef4444' : riskLevel === 'at_risk' ? '2px solid #f97316' : isOverallocated ? '2px solid #f59e0b' : `1px solid ${colors.fill}40`,
+          backgroundColor: colors.bar,
+          border: isSelected ? '2px solid #3b82f6' : isCritical ? '2px solid #dc2626' : (riskLevel === 'late' || riskLevel === 'critical') ? '2px solid #ef4444' : riskLevel === 'at_risk' ? '2px solid #f97316' : isOverallocated ? '2px solid #f59e0b' : `1px solid ${colors.fill}99`,
           boxShadow: isSelected ? '0 0 0 2px rgba(59,130,246,0.3)' : (riskLevel === 'late' || riskLevel === 'critical') ? '0 0 0 2px rgba(239,68,68,0.2)' : riskLevel === 'at_risk' ? '0 0 0 2px rgba(249,115,22,0.2)' : isOverallocated ? '0 0 0 2px rgba(245,158,11,0.3)' : undefined,
         }}
       />
@@ -219,7 +219,7 @@ export const GanttTimelineBar = React.memo(function GanttTimelineBar({
       {/* Progress fill */}
       {pct > 0 && (
         <div
-          className="absolute top-0 left-0 bottom-0 rounded-sm"
+          className="absolute top-0 left-0 bottom-0 rounded"
           style={{
             width: `${Math.min(pct, 100)}%`,
             backgroundColor: colors.fill,

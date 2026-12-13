@@ -7,6 +7,7 @@ import {
   toDate,
   daysBetween,
   barColors,
+  criticalBarColors,
   ROW_H,
   HEADER_H,
 } from './types';
@@ -285,7 +286,7 @@ export function GanttTimelinePanel({
           const isOverallocated = overallocatedTaskIds.has(task.id);
           const floatDays = taskFloatMap?.[task.id] ?? 0;
           const colors = isCritical
-            ? { bg: '#fef2f2', fill: '#dc2626', text: '#991b1b' }
+            ? criticalBarColors
             : barColors[effectiveTaskStatus(task)] || barColors.pending;
           const isParent = parentTaskIds.has(task.id);
           const top = rowTop(idx) + 6;

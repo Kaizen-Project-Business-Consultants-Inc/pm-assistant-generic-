@@ -165,18 +165,24 @@ export function buildFlatRows(tasks: GanttTask[], collapsedIds?: Set<string>): F
 // Bar colours derived from the status.* tokens in tailwind.config.js
 // complete=#059669, active=#2563eb, not-started=#78716c (stone-500),
 // cancelled=#a8a29e (stone-400), overdue=#dc2626
-export const barColors: Record<string, { bg: string; fill: string; text: string }> = {
-  completed: { bg: '#dbeafe', fill: '#2563eb', text: '#1e3a8a' },
-  done: { bg: '#dbeafe', fill: '#2563eb', text: '#1e3a8a' },
-  in_progress: { bg: '#dcfce7', fill: '#16a34a', text: '#14532d' },
-  in_review: { bg: '#dcfce7', fill: '#16a34a', text: '#14532d' },
-  testing: { bg: '#dcfce7', fill: '#16a34a', text: '#14532d' },
-  late: { bg: '#fef3c7', fill: '#d97706', text: '#78350f' },
-  pending: { bg: '#f5f5f4', fill: '#78716c', text: '#44403c' },
-  not_started: { bg: '#f5f5f4', fill: '#78716c', text: '#44403c' },
-  blocked: { bg: '#fee2e2', fill: '#dc2626', text: '#991b1b' },
-  cancelled: { bg: '#f5f5f4', fill: '#a8a29e', text: '#44403c' },
+// bg = the pale tint behind a status label (grid pill, Excel cell); bar = the chart bar itself, a
+// solid mid tone so a bar stands out on the white chart (2026-12-13); fill = the done part of the
+// bar; text is dark enough to read on bar + fill (WCAG AA), also on a parent bar's stronger fill.
+export const barColors: Record<string, { bg: string; bar: string; fill: string; text: string }> = {
+  completed: { bg: '#dbeafe', bar: '#93c5fd', fill: '#2563eb', text: '#0b1020' },
+  done: { bg: '#dbeafe', bar: '#93c5fd', fill: '#2563eb', text: '#0b1020' },
+  in_progress: { bg: '#dcfce7', bar: '#86efac', fill: '#16a34a', text: '#052e16' },
+  in_review: { bg: '#dcfce7', bar: '#86efac', fill: '#16a34a', text: '#052e16' },
+  testing: { bg: '#dcfce7', bar: '#86efac', fill: '#16a34a', text: '#052e16' },
+  late: { bg: '#fef3c7', bar: '#fcd34d', fill: '#d97706', text: '#451a03' },
+  pending: { bg: '#f5f5f4', bar: '#bdb8b3', fill: '#78716c', text: '#1c1917' },
+  not_started: { bg: '#f5f5f4', bar: '#bdb8b3', fill: '#78716c', text: '#1c1917' },
+  blocked: { bg: '#fee2e2', bar: '#fca5a5', fill: '#dc2626', text: '#1a0404' },
+  cancelled: { bg: '#f5f5f4', bar: '#e7e5e4', fill: '#a8a29e', text: '#44403c' },
 };
+
+/** A bar on the critical path while "Critical path" is switched on: red, whatever its status */
+export const criticalBarColors = { bg: '#fef2f2', bar: '#fca5a5', fill: '#dc2626', text: '#1a0404' };
 
 /** The task statuses a person can pick, once each, in order — the colour key and the status filter.
  *  (In Review, Testing and Cancelled are no longer offered; tasks that still have them show as On Track / Cancelled.) */

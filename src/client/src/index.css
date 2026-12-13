@@ -8,9 +8,30 @@
   --app-font-size: 100%;
   /* text-gray-400 as a text colour (tailwind.config.js textColor): AA on white in light mode */
   --text-gray-400: 115 108 103; /* #736c67 */
+  /* the faint lines between columns in the Schedule's Gantt grid and Table view */
+  --grid-line: #e3e6ea;
 }
 .dark {
   --text-gray-400: 168 162 158; /* #a8a29e, unchanged on dark surfaces */
+  --grid-line: #3f4856;
+}
+
+/* Faint lines between the columns of the Schedule's Gantt grid and Table view (2026-12-13).
+   Drawn as backgrounds, so nothing moves and focus rings / hover colours are untouched.
+   Gantt grid: the grid sets --grid-line-image / --grid-line-position (one line per column edge)
+   and every row draws them. Table: each cell draws one line at its right edge. */
+.grid-col-lines [role="row"] {
+  background-image: var(--grid-line-image, none);
+  background-position: var(--grid-line-position, 0 0);
+  background-size: 1px 100%;
+  background-repeat: no-repeat;
+}
+table.grid-col-lines th:not(:last-child),
+table.grid-col-lines td:not(:last-child) {
+  background-image: linear-gradient(var(--grid-line), var(--grid-line));
+  background-position: right top;
+  background-size: 1px 100%;
+  background-repeat: no-repeat;
 }
 
 @layer base {

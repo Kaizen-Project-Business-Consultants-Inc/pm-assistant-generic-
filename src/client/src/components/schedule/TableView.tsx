@@ -1472,7 +1472,7 @@ export function TableView({ tasks, allTasks, scheduleName, onBulkLink, onGroupTa
             A treegrid: the rows are an outline (summaries open and close) and the table is operable. */}
         <table
           ref={tableRef}
-          className="text-xs focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary-500"
+          className="grid-col-lines text-xs focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary-500"
           // eslint-disable-next-line jsx-a11y/no-noninteractive-element-to-interactive-role -- an editable outline table is a treegrid (WAI-ARIA); the rule only lists "grid" for <table>
           role="treegrid"
           aria-describedby={TABLE_GRID_HELP_ID}

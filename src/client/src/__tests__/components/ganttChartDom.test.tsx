@@ -213,6 +213,19 @@ describe('GanttChart DOM is byte-identical to the pre-split capture', () => {
 });
 
 describe('GanttChart handlers still reach the same callbacks', () => {
+  it.each([['tasks can be opened', true], ['read-only, no open-task heading', false]] as const)('the grid draws a faint line at every column edge, up to the open-task column (2026-12-13): %s', async (_n, canOpen) => {
+    const { container } = await renderGantt(canOpen ? baseProps() : { ...baseProps(), onTaskClick: undefined });
+    const grid = container.querySelector('[role="treegrid"]') as HTMLElement;
+    expect(grid.className).toContain('grid-col-lines');
+    const widths = Array.from(grid.querySelectorAll('[role="columnheader"]')).map(h => parseFloat((h as HTMLElement).style.width));
+    expect(widths.length).toBeGreaterThan(3);
+    const edges: number[] = [];
+    // with the open-task heading, the last heading is that column: no line after it
+    (canOpen ? widths.slice(0, -1) : widths).reduce((x, w) => { edges.push(x + w); return x + w; }, 0);
+    expect(grid.style.getPropertyValue('--grid-line-position')).toBe(edges.map(x => `${x - 1}px 0`).join(', '));
+    expect(grid.style.getPropertyValue('--grid-line-image').split('linear-gradient').length - 1).toBe(edges.length);
+  });
+
   it('a row click selects the task; a row double-click opens it', async () => {
     const p = baseProps();
     const { container } = await renderGantt(p);
