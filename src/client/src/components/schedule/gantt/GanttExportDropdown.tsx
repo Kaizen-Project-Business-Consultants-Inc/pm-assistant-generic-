@@ -13,6 +13,25 @@ interface GanttExportDropdownProps {
   timelineShown?: boolean;
 }
 
+/** Show the whole chart (no 70vh limit, nothing scrolled away) while `capture` takes its picture; always put it back */
+async function withExpanded<T>(el: HTMLElement, capture: () => Promise<T>): Promise<T> {
+  const { maxHeight, overflow } = el.style;
+  el.style.maxHeight = 'none';
+  el.style.overflow = 'visible';
+  try {
+    return await capture();
+  } finally {
+    el.style.maxHeight = maxHeight;
+    el.style.overflow = overflow;
+  }
+}
+
+/** html-to-image shrinks a picture whose side passes 16,384 px, blurring all of it. Lower the
+ *  sharpness ourselves for a very tall or wide plan, so the limit is a known number. */
+const MAX_PICTURE_SIDE = 16_000;
+const sharpRatio = (el: HTMLElement, wanted: number) =>
+  Math.min(wanted, MAX_PICTURE_SIDE / Math.max(el.scrollWidth, el.scrollHeight, 1));
+
 export const GanttExportDropdown = React.memo(function GanttExportDropdown({ ganttContainerId, scheduleName, tasks, timelineShown }: GanttExportDropdownProps) {
   const resourceNames = useResourceNameMap();
   const [open, setOpen] = useState(false);
@@ -42,26 +61,21 @@ export const GanttExportDropdown = React.memo(function GanttExportDropdown({ gan
     try {
       const el = document.getElementById(ganttContainerId);
       if (!el) return;
-
-      // Temporarily expand for capture
-      const origMaxHeight = el.style.maxHeight;
-      const origOverflow = el.style.overflow;
-      el.style.maxHeight = 'none';
-      el.style.overflow = 'visible';
-
-      const html2pdf = (await import('html2pdf.js')).default;
+      // The picture is taken by the browser itself (html-to-image), the same way as the PNG
+      // export, then laid on A3 pages. html2pdf's own capture (html2canvas) drew the text lower
+      // than the browser does, so the bottom of every clipped label (task names, week labels,
+      // names on bars) was cut off (found 2026-12-13).
+      const [{ toCanvas }, { default: html2pdf }] = await Promise.all([import('html-to-image'), import('html2pdf.js')]);
+      const canvas = await withExpanded(el, () => toCanvas(el, { pixelRatio: sharpRatio(el, 1.5), backgroundColor: '#ffffff' }));
       const opts: any = {
         margin: [5, 5, 5, 5],
         filename: `${scheduleName}-gantt.pdf`,
         image: { type: 'jpeg', quality: 0.95 },
-        html2canvas: { scale: 1.5, useCORS: true, scrollX: 0, scrollY: 0 },
         jsPDF: { unit: 'mm', format: 'a3', orientation: 'landscape' },
-        pagebreak: { mode: ['avoid-all'] },
+        // a picture has no links; left on, html2pdf would stamp the links of an earlier PDF export onto this one
+        enableLinks: false,
       };
-      await html2pdf().set(opts).from(el).save();
-
-      el.style.maxHeight = origMaxHeight;
-      el.style.overflow = origOverflow;
+      await html2pdf().set(opts).from(canvas).save();
     } catch (err) {
       console.error('PDF export failed:', err);
     } finally {
@@ -75,21 +89,8 @@ export const GanttExportDropdown = React.memo(function GanttExportDropdown({ gan
     try {
       const el = document.getElementById(ganttContainerId);
       if (!el) return;
-
-      const origMaxHeight = el.style.maxHeight;
-      const origOverflow = el.style.overflow;
-      el.style.maxHeight = 'none';
-      el.style.overflow = 'visible';
-
       const { toPng } = await import('html-to-image');
-      const dataUrl = await toPng(el, {
-        quality: 1,
-        pixelRatio: 2,
-        backgroundColor: '#ffffff',
-      });
-
-      el.style.maxHeight = origMaxHeight;
-      el.style.overflow = origOverflow;
+      const dataUrl = await withExpanded(el, () => toPng(el, { quality: 1, pixelRatio: sharpRatio(el, 2), backgroundColor: '#ffffff' }));
 
       // Trigger download
       const link = document.createElement('a');

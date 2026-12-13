@@ -3057,7 +3057,7 @@ The schedule toolbar provides an **Export** dropdown (replaces the previous Prin
 
 | Option | Mechanism | Output |
 |--------|-----------|--------|
-| **PDF** | `html2pdf.js` client-side rendering | A3 landscape, auto-scaled to fit Gantt content |
+| **PDF** | The browser's own picture of the chart (`html-to-image`), laid on pages by `html2pdf.js` | A3 landscape, scaled to the page width; the chart is drawn exactly as on screen, at the window's width (Dec 2026: the old capture cut off the bottom of labels). A long plan runs onto further pages, cut at the page height; a plan taller or wider than about 16,000 px is drawn less sharply |
 | **PNG** | `html-to-image` library, 2x pixel ratio | High-quality PNG image of the full Gantt |
 | **Print** | `window.print()` with print-optimised CSS | Browser print dialog (same as before) |
 | **CSV** | Task data serialization | CSV file of current task list (same as before) |
