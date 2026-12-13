@@ -1024,6 +1024,8 @@ Added 2026-12-12: `viewer-task-form.spec.ts` (what someone who cannot change the
 
 Added 2026-12-13: `sign-up.spec.ts` (a visitor fills the sign-up form and reaches "Confirm your email"; sign-in is refused until the email is confirmed; the same email cannot sign up twice). It uses the email provider’s test mailbox (`delivered+<label>@resend.dev`), so a real confirmation email is sent and reaches nobody. Each run leaves one unconfirmed account on staging (no company database is built until an email is confirmed). It needs the human check (Turnstile) off on staging, as on production: the keys in staging’s `.env` were commented out on 2026-12-13 (backup `.env.bak-2026-12-13-before-turnstile-off`). Never run it against production.
 
+Also added 2026-12-13: `reports.spec.ts` (the Reports page opens and picking a project unlocks the report cards; an edited status report is drawn with its own text and downloads as a Word file; a report with no project name gets a plain message, not a server error; only the project’s manager can ask for a status report). It asks the AI for nothing and sends no email. The same day the shared sign-in helper (`signedIn` in `e2e/qa-data.ts`) stopped waiting for the page’s "load" event (the address changing is enough), and `role-routes.spec.ts` opens its pages the same way: both had timed out on slow runs while the app itself was fine.
+
 
 Playwright end-to-end tests cover critical user flows in the browser. Tests live in the `e2e/` directory and run against a local dev server.
 

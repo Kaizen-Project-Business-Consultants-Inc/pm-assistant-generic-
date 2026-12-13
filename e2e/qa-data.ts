@@ -32,7 +32,9 @@ export async function signedIn(browser: Browser, creds: { username: string; pass
   await page.fill('#username', creds.username);
   await page.fill('#password', creds.password);
   await page.getByRole('button', { name: 'Sign in' }).click();
-  await page.waitForURL(u => !u.pathname.startsWith('/login'), { timeout: 30_000 });
+  // the address changing is enough: waiting for the page's "load" event timed out on slow runs
+  // (2026-12-12: platform-admin failed here while the sign-in itself had worked)
+  await page.waitForURL(u => !u.pathname.startsWith('/login'), { timeout: 45_000, waitUntil: 'commit' });
   await closeAssistantPanel(page);
   return page;
 }

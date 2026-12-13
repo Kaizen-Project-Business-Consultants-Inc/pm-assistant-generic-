@@ -45,7 +45,12 @@ async function openChat() {
 async function type(text: string) {
   const box = page.getByLabel('Chat message input');
   await box.fill(text);
-  await box.press('Enter');
+  // Enter is ignored while the answer to the message before is still arriving (the text then just
+  // sits in the box: one failed first try, 2026-12-13), so press until the box has emptied
+  await expect(async () => {
+    await box.press('Enter');
+    await expect(box).toHaveValue('', { timeout: 2_000 });
+  }).toPass({ timeout: 20_000 });
 }
 
 test('help lists the commands and says no AI credit was used', async () => {

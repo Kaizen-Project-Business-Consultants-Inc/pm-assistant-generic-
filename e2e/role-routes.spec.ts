@@ -17,7 +17,9 @@ const HIDDEN_FOR_TEAM = [
 ];
 
 async function openAndWait(page: Page, path: string) {
-  await page.goto(path);
+  // not the "load" event: this spec opens some 25 pages, and waiting for every late file on each
+  // took it past its time limit on a slow run (2026-12-12)
+  await page.goto(path, { waitUntil: 'domcontentloaded' });
   // the app shell is up (the router has decided where we are)
   await expect(page.getByRole('navigation', { name: 'Primary' })).toBeVisible({ timeout: 30_000 });
 }
