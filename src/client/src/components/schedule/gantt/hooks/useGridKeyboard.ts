@@ -26,11 +26,14 @@ import {
  * while editing or read-only, Tab passes through from a checkbox, Alt+Up/Down reorder, cell
  * copy/paste kept apart from row copy/paste, the 2 s "Copied" message, and indent / outdent.
  */
+const MODIFIER_KEYS = new Set(['Control', 'Meta', 'Shift', 'Alt', 'AltGraph']);
+
 export function useGridKeyboard({
   tasks,
   rows,
   editingCell,
   activeTaskId,
+  appPickedRowId,
   onTaskUpdate,
   onTaskReorder,
   onTaskSelect,
@@ -51,6 +54,8 @@ export function useGridKeyboard({
   rows: FlatRow[];
   editingCell: { taskId: string; field: EditableField } | null;
   activeTaskId?: string | null;
+  /** GanttChart's ref: the row the grid highlighted by itself and the user has not worked with yet */
+  appPickedRowId?: React.MutableRefObject<string | null>;
   onTaskUpdate?: (taskId: string, data: Record<string, unknown>) => void;
   onTaskReorder?: (updates: Array<{ taskId: string; sortOrder: number; parentTaskId?: string | null }>) => void;
   onTaskSelect?: (task: GanttTask) => void;
@@ -92,12 +97,18 @@ export function useGridKeyboard({
   // focus elsewhere). Tabbing onto the grid puts the focused cell on the active or first row, also for
   // someone who cannot change the plan (they move with the arrows and open a task with Enter).
   // With no task selected, the entry row is selected too, so Delete / Ctrl+C / Ctrl+D act on it.
+  // appPickedRowId: the row that entry selected, until the user works with it (a key in the grid, a
+  // click on a row). The focus also lands on the grid by itself (a dialog or the History panel closing),
+  // and a row the user never chose must not join their Ctrl+click / Shift+click selection (GanttChart).
   const grid = useGridFocusScope(() => {
     if (focusedCell) return;
     const cell = keyboardEntryCell(rowTasks, visibleFieldOrder, activeTaskId);
     setFocusedCell(cell);
     const entryTask = cell && !activeTaskId ? rowTasks.find(t => t.id === cell.taskId) : undefined;
-    if (entryTask) onTaskSelect?.(entryTask);
+    if (entryTask) {
+      if (appPickedRowId) appPickedRowId.current = entryTask.id;
+      onTaskSelect?.(entryTask);
+    }
   });
 
   // Arrow key navigation + copy/paste + indent/outdent
@@ -114,6 +125,9 @@ export function useGridKeyboard({
       if ((target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.tagName === 'SELECT') && !(isCheckbox && (indent || e.key === 'Escape'))) return;
       // Not working in the grid: the key does what it does anywhere else (Tab moves focus)
       if (!inGrid) return;
+      // Working in the grid with the keyboard: the highlighted row is now the user's own choice
+      // (holding Ctrl / Shift for a click is not, nor is Escape, which leaves the grid)
+      if (appPickedRowId && !MODIFIER_KEYS.has(e.key) && e.key !== 'Escape') appPickedRowId.current = null;
 
       // Someone who cannot change the plan: the arrows move, Enter / F2 (startEditing: the view opens the
       // task on its name), Escape leaves. Nothing below this runs for them: no reorder, copy, paste,

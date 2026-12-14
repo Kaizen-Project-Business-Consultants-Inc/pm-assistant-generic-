@@ -488,6 +488,8 @@ export function GanttChart({
 
   const clearBulkState = useCallback(() => {
     setSelectedIds(new Set());
+    // no selection left, so no row for the next Shift+click to range from (it ranged from the last row ticked before Clear)
+    lastClickedIdRef.current = null;
     setBulkStatus('');
     setBulkPriority('');
     setBulkAssignee('');
@@ -675,11 +677,15 @@ export function GanttChart({
   /** Click-to-select, click-again-to-edit: first click selects the row, second click enters inline edit.
    *  Dropdown fields (assignedTo, status, priority) open immediately on first click. */
   const IMMEDIATE_EDIT_FIELDS = new Set<EditableField>(['assignedTo', 'status', 'priority']);
+  // The row the grid highlighted by itself (focus arriving on it) and the user has not worked with yet:
+  // it does not join a Ctrl+click / Shift+click selection (handleRowClick; set and cleared in useGridKeyboard too)
+  const appPickedRowId = useRef<string | null>(null);
   const handleCellClick = useCallback((e: React.MouseEvent, taskId: string, field: EditableField, task: GanttTask) => {
     if (!onTaskUpdate) return;
     // Let Ctrl+click and Shift+click bubble up to the row for multi-select
     if (e.ctrlKey || e.metaKey || e.shiftKey) return;
     e.stopPropagation();
+    appPickedRowId.current = null;
     if (activeTaskId === taskId || IMMEDIATE_EDIT_FIELDS.has(field)) {
       if (activeTaskId !== taskId) onTaskSelect?.(task);
       startEditing(taskId, field, task);
@@ -734,7 +740,7 @@ export function GanttChart({
     else if (field === 'name') onTaskClick?.(task);
   }, [onTaskUpdate, startEditing, onTaskClick]);
   const { focusedCell, pasteFlash, grid, focusRow } = useGridKeyboard({
-    tasks, rows, editingCell, activeTaskId, onTaskUpdate, onTaskReorder, onTaskSelect,
+    tasks, rows, editingCell, activeTaskId, appPickedRowId, onTaskUpdate, onTaskReorder, onTaskSelect,
     onDuplicateTasks, onIndent: moveRows, clearSelection: clearBulkState, startEditing: editOrOpen, getTaskFieldValue, rowNumToTaskId, workCalendar,
     someSelected, selectedIds, setBulkMessage, orderedColumns, isColVisible,
   });
@@ -1004,23 +1010,25 @@ export function GanttChart({
   // -----------------------------------------------------------------------
   const handleRowClick = useCallback((e: React.MouseEvent, task: GanttTask) => {
     if (editingCell) return;
+    // The highlighted row starts the selection, as in a file list: click a row, Ctrl+click another,
+    // both are selected. Only a row the user highlighted themself: not one the grid highlighted by
+    // itself when the focus came back to it (a dialog closing gave "3 selected" for two clicks).
+    // ... and only a row that is on screen (not one hidden by the search, a filter or a collapsed heading).
+    const ownRowId = !someSelected && activeTaskId && activeTaskId !== appPickedRowId.current && rows.some(r => r.task.id === activeTaskId) ? activeTaskId : null;
     if ((e.ctrlKey || e.metaKey) && onBulkUpdate) {
-      if (!someSelected && activeTaskId && activeTaskId !== task.id) {
-        toggleSelect(activeTaskId, false);
-      }
+      if (ownRowId && ownRowId !== task.id) toggleSelect(ownRowId, false);
       toggleSelect(task.id, false);
       return;
     }
     if (e.shiftKey && onBulkUpdate) {
-      if (!someSelected && activeTaskId) {
-        toggleSelect(activeTaskId, false);
-      }
+      if (ownRowId) toggleSelect(ownRowId, false);
       toggleSelect(task.id, true);
       return;
     }
     if (someSelected && onBulkUpdate) { toggleSelect(task.id, false); return; }
+    appPickedRowId.current = null;
     onTaskSelect?.(task);
-  }, [editingCell, onBulkUpdate, someSelected, activeTaskId, toggleSelect, onTaskSelect]);
+  }, [editingCell, onBulkUpdate, someSelected, activeTaskId, toggleSelect, onTaskSelect, rows]);
 
   const handleRowDoubleClick = useCallback((task: GanttTask) => {
     if (!editingCell) onTaskClick?.(task);
