@@ -4,6 +4,7 @@ import { exportTasksCSV } from '../../../utils/exportUtils';
 import { downloadTasksExcel, basicValue, BASIC_COLUMNS } from '../../../utils/exportExcel';
 import { useResourceNameMap } from '../shared/hooks/useResourceNameMap';
 import { TIMELINE_STRIP_ID } from './GanttTimelineStrip';
+import { elementToPdf, takingPicture, sharpRatio } from '../../../utils/exportPicture';
 
 interface GanttExportDropdownProps {
   ganttContainerId: string;
@@ -12,25 +13,6 @@ interface GanttExportDropdownProps {
   /** the Timeline strip is on — offer it as an image */
   timelineShown?: boolean;
 }
-
-/** Show the whole chart (no 70vh limit, nothing scrolled away) while `capture` takes its picture; always put it back */
-async function withExpanded<T>(el: HTMLElement, capture: () => Promise<T>): Promise<T> {
-  const { maxHeight, overflow } = el.style;
-  el.style.maxHeight = 'none';
-  el.style.overflow = 'visible';
-  try {
-    return await capture();
-  } finally {
-    el.style.maxHeight = maxHeight;
-    el.style.overflow = overflow;
-  }
-}
-
-/** html-to-image shrinks a picture whose side passes 16,384 px, blurring all of it. Lower the
- *  sharpness ourselves for a very tall or wide plan, so the limit is a known number. */
-const MAX_PICTURE_SIDE = 16_000;
-const sharpRatio = (el: HTMLElement, wanted: number) =>
-  Math.min(wanted, MAX_PICTURE_SIDE / Math.max(el.scrollWidth, el.scrollHeight, 1));
 
 export const GanttExportDropdown = React.memo(function GanttExportDropdown({ ganttContainerId, scheduleName, tasks, timelineShown }: GanttExportDropdownProps) {
   const resourceNames = useResourceNameMap();
@@ -61,21 +43,7 @@ export const GanttExportDropdown = React.memo(function GanttExportDropdown({ gan
     try {
       const el = document.getElementById(ganttContainerId);
       if (!el) return;
-      // The picture is taken by the browser itself (html-to-image), the same way as the PNG
-      // export, then laid on A3 pages. html2pdf's own capture (html2canvas) drew the text lower
-      // than the browser does, so the bottom of every clipped label (task names, week labels,
-      // names on bars) was cut off (found 2026-12-13).
-      const [{ toCanvas }, { default: html2pdf }] = await Promise.all([import('html-to-image'), import('html2pdf.js')]);
-      const canvas = await withExpanded(el, () => toCanvas(el, { pixelRatio: sharpRatio(el, 1.5), backgroundColor: '#ffffff' }));
-      const opts: any = {
-        margin: [5, 5, 5, 5],
-        filename: `${scheduleName}-gantt.pdf`,
-        image: { type: 'jpeg', quality: 0.95 },
-        jsPDF: { unit: 'mm', format: 'a3', orientation: 'landscape' },
-        // a picture has no links; left on, html2pdf would stamp the links of an earlier PDF export onto this one
-        enableLinks: false,
-      };
-      await html2pdf().set(opts).from(canvas).save();
+      await elementToPdf(el, { filename: `${scheduleName}-gantt.pdf`, margin: 5, expand: true });
     } catch (err) {
       console.error('PDF export failed:', err);
     } finally {
@@ -90,7 +58,7 @@ export const GanttExportDropdown = React.memo(function GanttExportDropdown({ gan
       const el = document.getElementById(ganttContainerId);
       if (!el) return;
       const { toPng } = await import('html-to-image');
-      const dataUrl = await withExpanded(el, () => toPng(el, { quality: 1, pixelRatio: sharpRatio(el, 2), backgroundColor: '#ffffff' }));
+      const dataUrl = await takingPicture(el, () => toPng(el, { quality: 1, pixelRatio: sharpRatio(el, 2), backgroundColor: '#ffffff' }), true);
 
       // Trigger download
       const link = document.createElement('a');

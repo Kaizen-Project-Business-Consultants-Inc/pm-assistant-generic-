@@ -40,7 +40,8 @@ describe('Gantt PDF export', () => {
     mocks.toCanvas.mockResolvedValue(mocks.canvas);
     const el = setup();
     await waitFor(() => expect(mocks.chain.save).toHaveBeenCalledTimes(1));
-    expect(mocks.toCanvas).toHaveBeenCalledWith(el, { pixelRatio: 1.5, backgroundColor: '#ffffff' });
+    // (how sharp is exportPicture.test.ts's business: it depends on the chart's width)
+    expect(mocks.toCanvas).toHaveBeenCalledWith(el, expect.objectContaining({ backgroundColor: '#ffffff' }));
     expect(mocks.chain.from).toHaveBeenCalledWith(mocks.canvas);
     const opts = mocks.chain.set.mock.calls[0][0];
     expect(opts.html2canvas).toBeUndefined();
@@ -62,19 +63,6 @@ describe('Gantt PDF export', () => {
     await waitFor(() => expect(el.style.maxHeight).toBe('70vh'));
     expect(el.style.overflow).toBe('hidden');
     err.mockRestore();
-  });
-
-  it('a very tall plan is drawn less sharply instead of being shrunk and blurred by the picture library', async () => {
-    mocks.toCanvas.mockResolvedValue(mocks.canvas);
-    const proto = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'scrollHeight');
-    Object.defineProperty(HTMLElement.prototype, 'scrollHeight', { configurable: true, get() { return this.id === 'gantt-under-test' ? 32_000 : 0; } });
-    try {
-      setup();
-      await waitFor(() => expect(mocks.chain.save).toHaveBeenCalledTimes(1));
-      expect(mocks.toCanvas.mock.calls[0][1].pixelRatio).toBe(0.5);
-    } finally {
-      if (proto) Object.defineProperty(HTMLElement.prototype, 'scrollHeight', proto); else delete (HTMLElement.prototype as any).scrollHeight;
-    }
   });
 
   it('the picture (PNG) export also puts the chart back when it fails', async () => {

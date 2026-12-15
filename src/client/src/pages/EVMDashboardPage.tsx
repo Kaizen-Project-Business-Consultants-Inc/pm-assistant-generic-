@@ -1,4 +1,5 @@
 import { useState, useMemo, useRef, useCallback, useId } from 'react';
+import { elementToPdf } from '../utils/exportPicture';
 import { useQuery } from '@tanstack/react-query';
 import { DollarSign, TrendingUp, TrendingDown, AlertTriangle, ChevronDown, Activity, Target, BarChart3, Download, SlidersHorizontal, Clock, ListOrdered, ChevronRight, Settings2, ShieldAlert } from 'lucide-react';
 import { apiService } from '../services/api';
@@ -440,16 +441,13 @@ export function EVMDashboardPage() {
     if (!dashboardRef.current || exporting) return;
     setExporting(true);
     try {
-      const html2pdf = (await import('html2pdf.js')).default;
       const projectName = projects.find(p => p.id === selectedProjectId)?.name || 'EVM Report';
-      const opt = {
-        margin: [10, 10, 10, 10] as [number, number, number, number],
+      const dark = document.documentElement.classList.contains('dark');
+      await elementToPdf(dashboardRef.current, {
         filename: `EVM_Report_${projectName.replace(/\s+/g, '_')}_${toLocalDate()}.pdf`,
-        image: { type: 'jpeg' as const, quality: 0.95 },
-        html2canvas: { scale: 2, useCORS: true, logging: false },
-        jsPDF: { unit: 'mm' as const, format: 'a3' as const, orientation: 'landscape' as const },
-      };
-      await html2pdf().set(opt).from(dashboardRef.current).save();
+        margin: 10,
+        backgroundColor: dark ? '#111827' : '#ffffff',
+      });
     } catch (err) {
       console.error('PDF export failed:', err);
     } finally {

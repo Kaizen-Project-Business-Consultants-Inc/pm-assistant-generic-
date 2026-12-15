@@ -212,6 +212,12 @@ table.grid-col-lines td:not(:last-child) {
     border: 0;
   }
 
+  /* While a picture of this part is taken for a PNG / PDF export (utils/exportPicture.ts): no scrollbars in it */
+  .taking-picture,
+  .taking-picture * {
+    scrollbar-width: none !important;
+  }
+
   /* Hide scrollbar for horizontal tab scrolling */
   .scrollbar-hide {
     -ms-overflow-style: none;
