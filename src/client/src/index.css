@@ -217,6 +217,12 @@ table.grid-col-lines td:not(:last-child) {
   .taking-picture * {
     scrollbar-width: none !important;
   }
+  /* ... and no colour fades anywhere on the page (on <html>): the screen goes to the light look for the
+     picture, and a fade on any ancestor would be caught half way through inherited text colour */
+  .taking-picture-page,
+  .taking-picture-page * {
+    transition: none !important;
+  }
 
   /* Hide scrollbar for horizontal tab scrolling */
   .scrollbar-hide {

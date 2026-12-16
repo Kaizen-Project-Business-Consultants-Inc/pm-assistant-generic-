@@ -442,11 +442,9 @@ export function EVMDashboardPage() {
     setExporting(true);
     try {
       const projectName = projects.find(p => p.id === selectedProjectId)?.name || 'EVM Report';
-      const dark = document.documentElement.classList.contains('dark');
       await elementToPdf(dashboardRef.current, {
         filename: `EVM_Report_${projectName.replace(/\s+/g, '_')}_${toLocalDate()}.pdf`,
         margin: 10,
-        backgroundColor: dark ? '#111827' : '#ffffff',
       });
     } catch (err) {
       console.error('PDF export failed:', err);

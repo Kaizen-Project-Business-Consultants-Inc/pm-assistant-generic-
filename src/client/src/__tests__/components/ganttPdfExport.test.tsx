@@ -41,7 +41,7 @@ describe('Gantt PDF export', () => {
     const el = setup();
     await waitFor(() => expect(mocks.chain.save).toHaveBeenCalledTimes(1));
     // (how sharp is exportPicture.test.ts's business: it depends on the chart's width)
-    expect(mocks.toCanvas).toHaveBeenCalledWith(el, expect.objectContaining({ backgroundColor: '#ffffff' }));
+    expect(mocks.toCanvas).toHaveBeenCalledWith(el, expect.objectContaining({ backgroundColor: '#ffffff', style: { margin: '0' } }));
     expect(mocks.chain.from).toHaveBeenCalledWith(mocks.canvas);
     const opts = mocks.chain.set.mock.calls[0][0];
     expect(opts.html2canvas).toBeUndefined();

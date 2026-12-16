@@ -4,7 +4,7 @@ import { exportTasksCSV } from '../../../utils/exportUtils';
 import { downloadTasksExcel, basicValue, BASIC_COLUMNS } from '../../../utils/exportExcel';
 import { useResourceNameMap } from '../shared/hooks/useResourceNameMap';
 import { TIMELINE_STRIP_ID } from './GanttTimelineStrip';
-import { elementToPdf, takingPicture, sharpRatio } from '../../../utils/exportPicture';
+import { elementToPdf, takingPicture, sharpRatio, PICTURE_OPTIONS } from '../../../utils/exportPicture';
 
 interface GanttExportDropdownProps {
   ganttContainerId: string;
@@ -58,7 +58,7 @@ export const GanttExportDropdown = React.memo(function GanttExportDropdown({ gan
       const el = document.getElementById(ganttContainerId);
       if (!el) return;
       const { toPng } = await import('html-to-image');
-      const dataUrl = await takingPicture(el, () => toPng(el, { quality: 1, pixelRatio: sharpRatio(el, 2), backgroundColor: '#ffffff' }), true);
+      const dataUrl = await takingPicture(el, () => toPng(el, { ...PICTURE_OPTIONS, quality: 1, pixelRatio: sharpRatio(el, 2) }), true);
 
       // Trigger download
       const link = document.createElement('a');
@@ -79,8 +79,7 @@ export const GanttExportDropdown = React.memo(function GanttExportDropdown({ gan
       const el = document.getElementById(TIMELINE_STRIP_ID);
       if (!el) return;
       const { toPng } = await import('html-to-image');
-      const dark = document.documentElement.classList.contains('dark');
-      const dataUrl = await toPng(el, { pixelRatio: 2, backgroundColor: dark ? '#1f2937' : '#ffffff' });
+      const dataUrl = await takingPicture(el, () => toPng(el, { ...PICTURE_OPTIONS, pixelRatio: 2 }));
       const link = document.createElement('a');
       link.download = `${scheduleName}-timeline.png`;
       link.href = dataUrl;
