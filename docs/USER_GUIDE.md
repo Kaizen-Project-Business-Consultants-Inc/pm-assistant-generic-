@@ -3308,6 +3308,8 @@ The four summary cards (Progress, Budget, Timeline, Risks) always show on a proj
 
 **AI Reschedule limit.** Each reschedule proposal is a paid AI call, so you can ask for 10 an hour. If you reach it the panel says so and tells you to try again later; the proposals you already have stay open.
 
+**What the AI looks at.** The AI is given the late tasks and every task that follows them, plus the dates of the tasks those wait for. Tasks that are not late and do not follow a late task are left alone, and phases are never moved by hand (they follow their tasks). This keeps the answer quick on larger plans.
+
 **If the AI cannot answer.** When the AI runs out of room, is unavailable, or you have used your AI allowance, Generate proposal still gives you a proposal: the standard calculation (late tasks and the tasks that follow them move out by the delay), and the explanation at the top says why the AI was not used.
 
 ### Schedule History and Undo

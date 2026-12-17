@@ -110,7 +110,7 @@ vi.mock('@anthropic-ai/sdk', () => {
 // Imports (after mocks)
 // ---------------------------------------------------------------------------
 
-import { ClaudeService, PromptTemplate, promptTemplates, AICircuitBreakerError, isAIUnavailableError, AIPromptTooLargeError, MAX_PROMPT_TOKENS, MAX_TOOL_RESULT_CHARS, samplingFor } from '../../services/claudeService';
+import { ClaudeService, PromptTemplate, promptTemplates, AICircuitBreakerError, isAIUnavailableError, AIPromptTooLargeError, MAX_PROMPT_TOKENS, MAX_TOOL_RESULT_CHARS, samplingFor, effortFor } from '../../services/claudeService';
 import type { CompletionOptions } from '../../services/claudeService';
 import { config } from '../../config';
 import { getRequestContext } from '../../middleware/requestContext';
@@ -1255,5 +1255,13 @@ describe('samplingFor: Claude 5 models refuse a temperature setting', () => {
     expect(samplingFor('claude-sonnet-5-5', 0.3)).toEqual({});
     expect(samplingFor('claude-opus-5-5', 0.3)).toEqual({});
     expect(samplingFor('claude-haiku-4-5-20251001', 0.3)).toEqual({ temperature: 0.3 });
+  });
+});
+
+describe('effortFor: only Claude 5 models are sent an effort level', () => {
+  it('sends it to the Claude 5 family, leaves it out for older models and when none was asked for', () => {
+    expect(effortFor('claude-sonnet-5-5', 'low')).toEqual({ output_config: { effort: 'low' } });
+    expect(effortFor('claude-haiku-4-5-20251001', 'low')).toEqual({});
+    expect(effortFor('claude-sonnet-5-5')).toEqual({});
   });
 });

@@ -23,6 +23,13 @@ import {
   type IsWorking, weekdaysOnly, onOrAfterWorking, shiftWorking, workingDaysAfter, utcDay, ymdOf, finishFor, addCalendarDays,
 } from '../utils/workingDays';
 
+/**
+ * Room for the AI's working-out plus a row of dates per moved task. An answer that long would not
+ * arrive inside the AI request timeout: a very large proposal times out and the PM gets the standard
+ * calculation instead.
+ */
+const AI_PROPOSAL_MAX_TOKENS = 16_000;
+
 const WEEKDAY_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 
 /**
@@ -240,19 +247,17 @@ export class AutoRescheduleService {
     const originalEndDate = toDateStr(new Date(schedule.endDate));
     const isWorking = await this.calendarFor(scheduleId);
 
-    // Build task summary for AI context
-    const taskSummary = allTasks.map((t) => ({
-      id: t.id,
-      name: sanitizeForPrompt(t.name),
-      status: t.status,
-      priority: t.priority,
-      startDate: t.startDate ? toDateStr(new Date(t.startDate)) : null,
-      endDate: t.endDate ? toDateStr(new Date(t.endDate)) : null,
-      progressPercentage: t.progressPercentage ?? 0,
-      dependencies: t.dependencies.map(d => ({ dependencyId: d.dependencyId, type: d.dependencyType, lag: d.lagDays })),
-      dependency: t.dependency ?? null,
-      estimatedDays: t.estimatedDays ?? null,
-    }));
+    // Each task's dependents (tasks linking to it), in plan order, each once
+    const dependentsOf = new Map<string, Task[]>();
+    for (const t of allTasks) {
+      const seen = new Set<string>();
+      for (const d of t.dependencies) {
+        if (seen.has(d.dependencyId)) continue;
+        seen.add(d.dependencyId);
+        const list = dependentsOf.get(d.dependencyId);
+        if (list) list.push(t); else dependentsOf.set(d.dependencyId, [t]);
+      }
+    }
 
     let proposedChanges: ProposedChange[] = [];
     let rationale = '';
@@ -277,11 +282,59 @@ export class AutoRescheduleService {
   - Be realistic with proposed dates — account for the delays already detected.
   - proposedEndDate in estimatedImpact should be the latest proposedEndDate among all tasks, or the original end date if it's later.
   - daysChange (in working days) should be positive if the project is extended, negative if shortened, 0 if unchanged.
-- Keep the answer short: leave taskName out (the task id is enough), and keep each reason under 15 words.`;
+  - Tasks are named by a short ref (T1, T2, ...). Use that ref as taskId. Only tasks under "Tasks that may move" can be changed; "Fixed tasks" are for reference.
+- Keep the answer short: leave taskName out (the ref is enough), and keep each reason under 10 words.`;
+
+        // The AI is sent what can move, not the whole plan (2026-12-17: on a plan of 50 tasks its
+        // working-out and answer no longer fitted the output limit and the PM got the standard
+        // calculation after a minute's wait): the late tasks, everything that follows them, and
+        // the dates of the tasks those wait for. Short refs stand in for the long task ids,
+        // which cost output room on every row.
+        const movable: Task[] = [];
+        const refOf = new Map<string, string>();
+        const queue: Task[] = [];
+        const seen = new Set<string>();
+        for (const d of delayedTasks) { const t = taskById.get(d.taskId); if (t) queue.push(t); }
+        for (let i = 0; i < queue.length; i++) {
+          const t = queue[i];
+          // finished work does not move, and nothing waits longer because of it
+          if (seen.has(t.id) || t.status === 'completed' || t.status === 'cancelled') continue;
+          seen.add(t.id);
+          // a phase rolls up from its tasks and is never moved itself, but tasks linked after it follow it
+          if (!t.isSummary) { refOf.set(t.id, `T${movable.length + 1}`); movable.push(t); }
+          for (const dep of dependentsOf.get(t.id) ?? []) queue.push(dep);
+        }
+        const taskOfRef = new Map<string, Task>(movable.map(t => [refOf.get(t.id)!, t]));
+        const fixed: Task[] = [];
+        for (const t of movable) {
+          for (const d of t.dependencies) {
+            const pre = taskById.get(d.dependencyId);
+            if (pre && !refOf.has(pre.id)) { refOf.set(pre.id, `F${fixed.length + 1}`); fixed.push(pre); }
+          }
+        }
+        const dateOf = (v: Task['startDate']) => (v ? toDateStr(new Date(v)) : null);
+        const criticalIds = new Set(criticalPathResult.criticalPathTaskIds);
+        const taskSummary = movable.map((t) => ({
+          ref: refOf.get(t.id),
+          name: sanitizeForPrompt(t.name),
+          status: t.status,
+          priority: t.priority,
+          startDate: dateOf(t.startDate),
+          endDate: dateOf(t.endDate),
+          progress: t.progressPercentage ?? 0,
+          ...(criticalIds.has(t.id) ? { critical: true } : {}),
+          // eslint-disable-next-line no-restricted-syntax -- small: one task's own links (each read once)
+          after: t.dependencies.filter(d => refOf.has(d.dependencyId)).map(d => ({ ref: refOf.get(d.dependencyId), type: d.dependencyType, lag: d.lagDays })),
+        }));
+        const fixedSummary = fixed.map(t => ({ ref: refOf.get(t.id), startDate: dateOf(t.startDate), endDate: dateOf(t.endDate), status: t.status }));
+        const movableIds = new Set(movable.map(t => t.id));
+        const delaySummary = delayedTasks.filter(d => movableIds.has(d.taskId)).map(d => ({
+          ref: refOf.get(d.taskId), delayDays: d.delayDays, estimatedEndDate: d.estimatedEndDate, progress: d.currentProgress, severity: d.severity,
+        }));
 
         // The project's days off across the plan, with about six months' room for it to grow
         const planDates = [originalEndDate];
-        for (const t of taskSummary) { if (t.startDate) planDates.push(t.startDate); if (t.endDate) planDates.push(t.endDate); }
+        for (const t of allTasks) { const a = dateOf(t.startDate); const b = dateOf(t.endDate); if (a) planDates.push(a); if (b) planDates.push(b); }
         const sortedDates = planDates.filter(d => !isNaN(utcDay(d).getTime())).sort();
         const rangeFrom = sortedDates[0] ?? originalEndDate;
         const rangeTo = ymdOf(shiftWorking(utcDay(sortedDates[sortedDates.length - 1] ?? originalEndDate), 130, weekdaysOnly));
@@ -295,14 +348,16 @@ export class AutoRescheduleService {
   Project calendar (proposed dates must be working days):
   ${daysOff}
 
-  All Tasks:
-  ${JSON.stringify(taskSummary, null, 2)}
+  Tasks that may move (the late tasks and every task that follows them; "after" lists what each waits for):
+  ${JSON.stringify(taskSummary)}
 
-  Critical Path Task IDs: ${JSON.stringify(criticalPathResult.criticalPathTaskIds)}
+  Fixed tasks (not moving: only their dates matter):
+  ${JSON.stringify(fixedSummary)}
+
   Project Duration (days): ${criticalPathResult.projectDuration}
 
   Detected Delays:
-  ${JSON.stringify(delayedTasks, null, 2)}
+  ${JSON.stringify(delaySummary)}
 
   Please propose date changes to reschedule affected tasks with minimal disruption. Only include tasks whose dates actually need to change.`;
 
@@ -310,7 +365,9 @@ export class AutoRescheduleService {
           systemPrompt,
           userMessage,
           schema: RescheduleAIResponseSchema,
-          maxTokens: 8192,
+          // rows of dates: the model's working-out comes out of the same limit as its answer
+          maxTokens: AI_PROPOSAL_MAX_TOKENS,
+          effort: 'low',
         });
 
         const aiResponse = aiResult.data;
@@ -318,15 +375,18 @@ export class AutoRescheduleService {
         // Map AI proposed changes to full ProposedChange objects with current dates. A
         // proposed date on a day off is put back on the calendar (start → next working
         // day, the task keeps its working-day length).
-        // a task id the AI made up is dropped: accepting a proposal with an id that is not in the plan would fail as a whole
-      proposedChanges = aiResponse.proposedChanges.filter((pc) => taskById.has(pc.taskId)).map((pc) => {
-          const task = taskById.get(pc.taskId);
+        // a ref the AI made up (or a fixed task's) is dropped: accepting a proposal with a task that is not in the plan would fail as a whole
+        const usable = aiResponse.proposedChanges.filter((pc) => taskOfRef.has(pc.taskId));
+        // rows, but none for a task it was given: an answer that says "no changes" while tasks are late would mislead
+        if (aiResponse.proposedChanges.length > 0 && usable.length === 0) throw new Error('none of the AI\'s proposed changes named a task it was given');
+        proposedChanges = usable.map((pc) => {
+          const task = taskOfRef.get(pc.taskId)!;
           const snapped = snapToWorking(pc.proposedStartDate, pc.proposedEndDate, isWorking);
           return {
-            taskId: pc.taskId,
-            taskName: pc.taskName ?? task?.name ?? '',
-            currentStartDate: task?.startDate ? toDateStr(new Date(task.startDate)) : '',
-            currentEndDate: task?.endDate ? toDateStr(new Date(task.endDate)) : '',
+            taskId: task.id,
+            taskName: task.name,
+            currentStartDate: dateOf(task.startDate) ?? '',
+            currentEndDate: dateOf(task.endDate) ?? '',
             proposedStartDate: snapped.start,
             proposedEndDate: snapped.end,
             reason: pc.reason,
@@ -361,17 +421,6 @@ export class AutoRescheduleService {
       // Fallback: generate a simple heuristic-based proposal without AI
       proposedChanges = [];
       const proposedIds = new Set<string>();
-      // Each task's dependents (tasks linking to it), in plan order, each once
-      const dependentsOf = new Map<string, Task[]>();
-      for (const t of allTasks) {
-        const seen = new Set<string>();
-        for (const d of t.dependencies) {
-          if (seen.has(d.dependencyId)) continue;
-          seen.add(d.dependencyId);
-          const list = dependentsOf.get(d.dependencyId);
-          if (list) list.push(t); else dependentsOf.set(d.dependencyId, [t]);
-        }
-      }
 
       // a task moved twice (late itself and after another late task) keeps one row: the later finish
       const rowOf = new Map<string, ProposedChange>();

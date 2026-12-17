@@ -45,6 +45,11 @@ export interface CompletionOptions {
   feature?: string;
   /** 'light' = the cheaper model, for routine jobs (predictions, summaries, insights) */
   tier?: 'standard' | 'light';
+  /**
+   * How much working-out the model does before it answers. Its working-out is paid for and comes
+   * out of maxTokens, so a long, mechanical answer (many rows of dates) wants 'low'.
+   */
+  effort?: 'low' | 'medium' | 'high';
 }
 
 export interface TokenUsage {
@@ -610,6 +615,11 @@ export function samplingFor(model: string, temperature: number): { temperature?:
   return /^claude-[a-z]+-5-/.test(model) ? {} : { temperature };
 }
 
+/** `effort` is only understood by the Claude 5 family; older models refuse the field */
+export function effortFor(model: string, effort?: 'low' | 'medium' | 'high'): { output_config?: { effort: 'low' | 'medium' | 'high' } } {
+  return effort && /^claude-[a-z]+-5-/.test(model) ? { output_config: { effort } } : {};
+}
+
 export class ClaudeService {
   private client: Anthropic | null = null;
   private model: string;
@@ -679,6 +689,7 @@ export class ClaudeService {
         model: this.pickModel(options),
         max_tokens: effectiveMaxTokens,
         ...samplingFor(this.pickModel(options), effectiveTemperature),
+        ...effortFor(this.pickModel(options), options.effort),
         system: systemPrompt,
         messages,
         stream: false,
@@ -706,6 +717,7 @@ export class ClaudeService {
             model: this.fallbackModel,
             max_tokens: effectiveMaxTokens,
             ...samplingFor(this.fallbackModel, effectiveTemperature),
+            ...effortFor(this.fallbackModel, options.effort),
             system: systemPrompt,
             messages,
             stream: false,

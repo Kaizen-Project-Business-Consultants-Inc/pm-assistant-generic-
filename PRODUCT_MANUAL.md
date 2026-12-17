@@ -1003,6 +1003,8 @@ All AI features use the Anthropic Claude SDK and are gated behind the `AI_ENABLE
 
 ### Auto-Reschedule
 
+**What the AI is sent (2026-12-17).** `AutoRescheduleService.generateProposal` no longer sends the whole plan: it sends the late tasks, every task that follows them (through any chain of links), and the dates of the tasks those wait for ("fixed", reference only). Phases and finished tasks are left out. Tasks are named by short refs (`T1`, `T2`… movable, `F1`… fixed) in place of the long task ids, and the answer's refs are mapped back to the plan's tasks; a ref that is not a movable task is dropped. The call asks for little working-out (`effort: 'low'`, a new `CompletionOptions` field passed as `output_config.effort` on Claude 5 models only) with a 16,000 output limit: the model's working-out comes out of the same limit as its answer, and with the whole plan and the old 8,192 limit a 50-task plan no longer got an AI answer (it fell back to the standard calculation after about a minute).
+
 **Picking tasks and changes (2026-10-24).** The panel no longer dims the schedule. Clicking a late task (or a proposed change) highlights its row in the schedule. A late task that is really finished can be closed from the list (**Mark complete**, with its finish date); phases (summary rows) cannot. Each proposed change has a tick box; **Accept N of M changes** applies only the ticked ones (`POST /auto-reschedule/proposals/:id/accept` with optional `{ taskIds }`; the webhook and automation event carry `taskIds` when a subset was accepted). A proposal on screen is rejected and cleared when a task is marked complete, because it was based on the old list.
 
 The `AutoRescheduleService` detects delayed tasks and generates reschedule proposals:

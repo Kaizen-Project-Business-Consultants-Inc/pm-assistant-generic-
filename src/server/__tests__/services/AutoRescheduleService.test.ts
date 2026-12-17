@@ -944,7 +944,7 @@ describe('AutoRescheduleService', () => {
         data: {
           proposedChanges: [
             {
-              taskId: 't1',
+              taskId: 'T1',
               taskName: 'Delayed',
               proposedStartDate: daysAgo(10),
               proposedEndDate: daysFromNow(15),
@@ -1001,7 +1001,7 @@ describe('AutoRescheduleService', () => {
       ]);
       mockComplete.mockResolvedValue({
         data: {
-          proposedChanges: [{ taskId: 't1', proposedStartDate: daysAgo(10), proposedEndDate: daysFromNow(15), reason: 'Short' }],
+          proposedChanges: [{ taskId: 'T1', proposedStartDate: daysAgo(10), proposedEndDate: daysFromNow(15), reason: 'Short' }],
           rationale: 'AI rationale',
           estimatedImpact: { proposedEndDate: daysFromNow(15), daysChange: 10, criticalPathImpact: 'Extended' },
         },
@@ -1009,7 +1009,8 @@ describe('AutoRescheduleService', () => {
 
       const proposal = await service.generateProposal('sch-1');
       expect(proposal.proposedChanges[0].taskName).toBe('Delayed');
-      expect(mockComplete.mock.calls[0][0].maxTokens).toBe(8192);
+      // room for the model's working-out plus the rows, and little working-out: both were why big plans got no AI answer
+      expect(mockComplete.mock.calls[0][0]).toMatchObject({ maxTokens: 16_000, effort: 'low' });
     });
 
     it('tells the model the project calendar and snaps proposed dates off days off', async () => {
@@ -1024,7 +1025,7 @@ describe('AutoRescheduleService', () => {
         data: {
           proposedChanges: [
             // Saturday → Tuesday: 2 working days (Mon, Tue) from a Saturday start
-            { taskId: 't1', taskName: 'Delayed', proposedStartDate: '2026-10-10', proposedEndDate: '2026-10-13', reason: 'R' },
+            { taskId: 'T1', taskName: 'Delayed', proposedStartDate: '2026-10-10', proposedEndDate: '2026-10-13', reason: 'R' },
           ],
           rationale: 'R',
           estimatedImpact: { proposedEndDate: '2026-10-13', daysChange: 4, criticalPathImpact: 'X' },
@@ -1086,7 +1087,7 @@ describe('AutoRescheduleService', () => {
       mockComplete.mockResolvedValue({
         data: {
           proposedChanges: [
-            { taskId: 't1', taskName: 'Delayed', proposedStartDate: start, proposedEndDate: daysFromNow(15), reason: 'R' },
+            { taskId: 'T1', taskName: 'Delayed', proposedStartDate: start, proposedEndDate: daysFromNow(15), reason: 'R' },
           ],
           rationale: 'R',
           estimatedImpact: { proposedEndDate: daysFromNow(15), daysChange: 10, criticalPathImpact: 'X' },
@@ -1098,14 +1099,52 @@ describe('AutoRescheduleService', () => {
       expect(proposal.proposedChanges[0].currentEndDate).toBe(new Date(end).toISOString().split('T')[0]);
     });
 
-    it('handles AI response with unknown taskId gracefully', async () => {
+    it('sends the AI only what can move (late tasks, their followers, and the dates they wait for), under short refs', async () => {
+      mockFindScheduleById.mockResolvedValue({ id: 'sch-1', name: 'Test', endDate: daysFromNow(60) });
+      const after = (id: string) => [{ dependencyId: id, dependencyType: 'FS', lagDays: 0 }];
+      mockFindTasksByScheduleId.mockResolvedValue([
+        makeTask('done-before', 'Finished groundwork', { startDate: daysAgo(30), endDate: daysAgo(11), progressPercentage: 100, status: 'completed' }),
+        makeTask('late', 'Late build', { startDate: daysAgo(10), endDate: daysFromNow(5), progressPercentage: 0, dependencies: after('done-before') }),
+        makeTask('follower', 'Test the build', { startDate: daysFromNow(6), endDate: daysFromNow(10), dependencies: after('late') }),
+        makeTask('follower-2', 'Go live', { startDate: daysFromNow(11), endDate: daysFromNow(12), dependencies: after('follower') }),
+        makeTask('unrelated', 'Unrelated future work', { startDate: daysFromNow(20), endDate: daysFromNow(25) }),
+        makeTask('phase', 'Late phase', { startDate: daysAgo(10), endDate: daysFromNow(5), progressPercentage: 0, isSummary: true }),
+      ]);
+      mockComplete.mockResolvedValue({
+        data: {
+          proposedChanges: [
+            { taskId: 'T1', proposedStartDate: daysAgo(10), proposedEndDate: daysFromNow(15), reason: 'late' },
+            { taskId: 'T3', proposedStartDate: daysFromNow(22), proposedEndDate: daysFromNow(23), reason: 'follows' },
+            // a fixed task, and a real task id instead of its ref: neither is a task the AI was given to move
+            { taskId: 'F1', proposedStartDate: daysFromNow(1), proposedEndDate: daysFromNow(2), reason: 'no' },
+            { taskId: 'unrelated', proposedStartDate: daysFromNow(1), proposedEndDate: daysFromNow(2), reason: 'no' },
+          ],
+          rationale: 'R',
+          estimatedImpact: { proposedEndDate: daysFromNow(23), daysChange: 0, criticalPathImpact: 'X' },
+        },
+      });
+
+      const proposal = await service.generateProposal('sch-1');
+      const message: string = mockComplete.mock.calls[0][0].userMessage;
+      expect(message).toContain('Late build');
+      expect(message).toContain('Test the build');
+      expect(message).toContain('Go live');
+      // not late and not after a late task; a phase rolls up from its tasks
+      expect(message).not.toContain('Unrelated future work');
+      expect(message).not.toContain('Late phase');
+      // the finished task the late one waits for is there as dates only, and no long task id is sent
+      expect(message).toContain('"ref":"F1"');
+      expect(message).not.toContain('Finished groundwork');
+      expect(message).not.toContain('follower-2');
+      // refs come back as the plan's own task ids, names from the plan
+      expect(proposal.proposedChanges.map(c => [c.taskId, c.taskName])).toEqual([['late', 'Late build'], ['follower-2', 'Go live']]);
+    });
+
+
+    it('an AI answer whose rows all name tasks it was not given falls back to the standard calculation', async () => {
       mockFindScheduleById.mockResolvedValue({ id: 'sch-1', name: 'Test', endDate: daysFromNow(30) });
       mockFindTasksByScheduleId.mockResolvedValue([
-        makeTask('t1', 'Delayed', {
-          startDate: daysAgo(10),
-          endDate: daysFromNow(5),
-          progressPercentage: 0,
-        }),
+        makeTask('t1', 'Delayed', { startDate: daysAgo(10), endDate: daysFromNow(5), progressPercentage: 0 }),
       ]);
       mockComplete.mockResolvedValue({
         data: {
@@ -1118,9 +1157,38 @@ describe('AutoRescheduleService', () => {
       });
 
       const proposal = await service.generateProposal('sch-1');
-      // A task id that is not in the plan is dropped (accepting it would fail the whole proposal); the proposal itself is still made
-      expect(proposal.proposedChanges).toEqual([]);
-      expect(proposal.rationale).toBe('R');
+      // "no changes" while a task is late would mislead: the PM gets the standard calculation, and is told
+      expect(proposal.proposedChanges.map(c => c.taskId)).toEqual(['t1']);
+      expect(proposal.rationale).toContain('The AI could not finish its answer');
+    });
+
+    it('walks links once: a task reached twice gets one ref, a loop ends, a finished task stops the walk, a late phase passes it on', async () => {
+      mockFindScheduleById.mockResolvedValue({ id: 'sch-1', name: 'Test', endDate: daysFromNow(60) });
+      const after = (...ids: string[]) => ids.map(id => ({ dependencyId: id, dependencyType: 'FS', lagDays: 0 }));
+      const late = { startDate: daysAgo(10), endDate: daysFromNow(5), progressPercentage: 0 };
+      const later = { startDate: daysFromNow(6), endDate: daysFromNow(10) };
+      mockFindTasksByScheduleId.mockResolvedValue([
+        makeTask('a', 'Late A', { ...late, dependencies: after('loop') }),
+        makeTask('b', 'Late B', late),
+        makeTask('both', 'After A and B', { ...later, dependencies: after('a', 'b') }),
+        makeTask('loop', 'Loops back to A', { ...later, dependencies: after('both') }),
+        makeTask('done', 'Done in the middle', { ...later, status: 'completed', progressPercentage: 100, dependencies: after('a') }),
+        makeTask('past-done', 'After the done one', { ...later, dependencies: after('done') }),
+        makeTask('phase', 'Late phase', { ...late, isSummary: true }),
+        makeTask('after-phase', 'After the phase', { ...later, dependencies: after('phase') }),
+      ]);
+      mockComplete.mockResolvedValue({ data: { proposedChanges: [], rationale: 'R', estimatedImpact: { proposedEndDate: daysFromNow(60), daysChange: 0, criticalPathImpact: 'X' } } });
+
+      await service.generateProposal('sch-1');
+      const message: string = mockComplete.mock.calls[0][0].userMessage;
+      const names = (list: string) => [...list.matchAll(/"name":"([^"]+)"/g)].map(m => m[1]).sort();
+      const movable = message.slice(message.indexOf('Tasks that may move'), message.indexOf('Fixed tasks'));
+      expect(names(movable)).toEqual(['After A and B', 'After the phase', 'Late A', 'Late B', 'Loops back to A']);
+      // the finished task and what only waits for it stay out; the phase is a fixed date for the task after it
+      expect(message).not.toContain('Done in the middle');
+      expect(message).not.toContain('After the done one');
+      expect(message).not.toContain('Late phase');
+      expect(message.slice(message.indexOf('Fixed tasks'))).toContain('"ref":"F1"');
     });
   });
 
