@@ -136,7 +136,7 @@ vi.mock('../../utils/promptSanitizer', () => ({
 // Imports (after mocks)
 // ---------------------------------------------------------------------------
 
-import { AutoRescheduleService, snapToWorking, StaleProposalError } from '../../services/AutoRescheduleService';
+import { AutoRescheduleService, snapToWorking, StaleProposalError, AI_MAX_TASKS_TO_MOVE } from '../../services/AutoRescheduleService';
 import { weekdaysOnly, workingDaysAfter, onOrAfterWorking, utcDay } from '../../utils/workingDays';
 import { config } from '../../config';
 import type { Task } from '../../services/ScheduleService';
@@ -1189,6 +1189,36 @@ describe('AutoRescheduleService', () => {
       expect(message).not.toContain('After the done one');
       expect(message).not.toContain('Late phase');
       expect(message.slice(message.indexOf('Fixed tasks'))).toContain('"ref":"F1"');
+    });
+
+    it('more tasks to move than the AI can answer in time: the AI is not asked and the note says why', async () => {
+      mockFindScheduleById.mockResolvedValue({ id: 'sch-1', name: 'Test', endDate: daysFromNow(60) });
+      // one late task and a chain behind it; a finished task and a phase do not count
+      const plan = (toMove: number) => [
+        makeTask('late', 'Late', { startDate: daysAgo(10), endDate: daysFromNow(5), progressPercentage: 0 }),
+        ...Array.from({ length: toMove - 1 }, (_, i) => makeTask(`f${i}`, `Follower ${i}`, {
+          startDate: daysFromNow(6), endDate: daysFromNow(10),
+          dependencies: [{ dependencyId: i === 0 ? 'late' : `f${i - 1}`, dependencyType: 'FS', lagDays: 0 }],
+        })),
+        makeTask('done', 'Done', { startDate: daysFromNow(6), endDate: daysFromNow(10), status: 'completed', progressPercentage: 100, dependencies: [{ dependencyId: 'late', dependencyType: 'FS', lagDays: 0 }] }),
+        makeTask('phase', 'Phase', { startDate: daysFromNow(6), endDate: daysFromNow(10), isSummary: true, dependencies: [{ dependencyId: 'late', dependencyType: 'FS', lagDays: 0 }] }),
+      ];
+      mockComplete.mockResolvedValue({ data: { proposedChanges: [], rationale: 'From the AI', estimatedImpact: { proposedEndDate: daysFromNow(60), daysChange: 0, criticalPathImpact: 'X' } } });
+
+      mockFindTasksByScheduleId.mockResolvedValue(plan(AI_MAX_TASKS_TO_MOVE));
+      const atLimit = await service.generateProposal('sch-1');
+      expect(mockComplete).toHaveBeenCalledTimes(1);
+      expect(atLimit.rationale).toBe('From the AI');
+
+      mockComplete.mockClear();
+      mockFindTasksByScheduleId.mockResolvedValue(plan(AI_MAX_TASKS_TO_MOVE + 1));
+      const over = await service.generateProposal('sch-1');
+      expect(mockComplete).not.toHaveBeenCalled();
+      expect(over.rationale.startsWith('This plan has more than 200 tasks to move, which is too many for the AI to work through in one go, so this is the standard calculation. ')).toBe(true);
+      expect(over.proposedChanges.length).toBeGreaterThan(0);
+      // one note, and the proposal is complete
+      expect(over.rationale.split('standard calculation').length).toBe(2);
+      expect(over.estimatedImpact.originalEndDate).toBeDefined();
     });
   });
 

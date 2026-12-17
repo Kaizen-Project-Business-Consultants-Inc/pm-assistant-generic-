@@ -3310,7 +3310,7 @@ The four summary cards (Progress, Budget, Timeline, Risks) always show on a proj
 
 **What the AI looks at.** The AI is given the late tasks and every task that follows them, plus the dates of the tasks those wait for. Tasks that are not late and do not follow a late task are left alone, and phases are never moved by hand (they follow their tasks). This keeps the answer quick on larger plans.
 
-**If the AI cannot answer.** When the AI runs out of room, is unavailable, or you have used your AI allowance, Generate proposal still gives you a proposal: the standard calculation (late tasks and the tasks that follow them move out by the delay), and the explanation at the top says why the AI was not used.
+**If the AI cannot answer.** When the AI runs out of room, is unavailable, or you have used your AI allowance, Generate proposal still gives you a proposal: the standard calculation (late tasks and the tasks that follow them move out by the delay), and the explanation at the top says why the AI was not used. The same happens, without the wait, when more than 200 tasks would have to move: that is too many for the AI to work through in one go.
 
 ### Schedule History and Undo
 

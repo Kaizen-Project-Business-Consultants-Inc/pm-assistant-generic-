@@ -30,6 +30,33 @@ import {
  */
 const AI_PROPOSAL_MAX_TOKENS = 16_000;
 
+/**
+ * Above this many tasks to move, the AI is not asked and the PM gets the standard calculation at
+ * once. Measured on staging 2026-12-17: about 10 s plus a third of a second per moved task (200 tasks = 72 s)
+ * against a 90 s AI request timeout, so a larger plan would wait a minute and a half for nothing.
+ */
+export const AI_MAX_TASKS_TO_MOVE = 200;
+
+/**
+ * The tasks a reschedule may move: the late ones and everything that follows them, in the order
+ * found. Finished work does not move and nothing waits longer because of it; a phase rolls up from
+ * its tasks and is never moved itself, but tasks linked after it follow it.
+ */
+function tasksThatMayMove(lateIds: string[], taskById: Map<string, Task>, dependentsOf: Map<string, Task[]>): Task[] {
+  const movable: Task[] = [];
+  const queue: Task[] = [];
+  const seen = new Set<string>();
+  for (const id of lateIds) { const t = taskById.get(id); if (t) queue.push(t); }
+  for (let i = 0; i < queue.length; i++) {
+    const t = queue[i];
+    if (seen.has(t.id) || t.status === 'completed' || t.status === 'cancelled') continue;
+    seen.add(t.id);
+    if (!t.isSummary) movable.push(t);
+    for (const dep of dependentsOf.get(t.id) ?? []) queue.push(dep);
+  }
+  return movable;
+}
+
 const WEEKDAY_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 
 /**
@@ -266,7 +293,15 @@ export class AutoRescheduleService {
     // the AI inbox's weekly agent asks for the rules-based plan (no AI cost, the same answer every time)
     let aiDone = false;
     let aiNote = '';
-    if (opts.useAi !== false && config.AI_ENABLED && claudeService.isAvailable() && delayedTasks.length > 0) {
+    const wantAi = opts.useAi !== false && config.AI_ENABLED && claudeService.isAvailable() && delayedTasks.length > 0;
+    // The AI is sent what can move, not the whole plan (2026-12-17: on a plan of 50 tasks its
+    // working-out and answer no longer fitted the output limit and the PM got the standard
+    // calculation after a minute's wait): the late tasks, everything that follows them, and
+    // the dates of the tasks those wait for.
+    const movable = wantAi ? tasksThatMayMove(delayedTasks.map(d => d.taskId), taskById, dependentsOf) : [];
+    if (wantAi && movable.length > AI_MAX_TASKS_TO_MOVE) {
+      aiNote = `This plan has more than ${AI_MAX_TASKS_TO_MOVE} tasks to move, which is too many for the AI to work through in one go, so this is the standard calculation. `;
+    } else if (wantAi) {
       try {
         // Use AI to generate intelligent rescheduling proposal
         const systemPrompt = `You are an expert project scheduling AI. Your role is to analyze delayed tasks in a project schedule and propose minimal-disruption date changes to get the project back on track.
@@ -285,25 +320,8 @@ export class AutoRescheduleService {
   - Tasks are named by a short ref (T1, T2, ...). Use that ref as taskId. Only tasks under "Tasks that may move" can be changed; "Fixed tasks" are for reference.
 - Keep the answer short: leave taskName out (the ref is enough), and keep each reason under 10 words.`;
 
-        // The AI is sent what can move, not the whole plan (2026-12-17: on a plan of 50 tasks its
-        // working-out and answer no longer fitted the output limit and the PM got the standard
-        // calculation after a minute's wait): the late tasks, everything that follows them, and
-        // the dates of the tasks those wait for. Short refs stand in for the long task ids,
-        // which cost output room on every row.
-        const movable: Task[] = [];
-        const refOf = new Map<string, string>();
-        const queue: Task[] = [];
-        const seen = new Set<string>();
-        for (const d of delayedTasks) { const t = taskById.get(d.taskId); if (t) queue.push(t); }
-        for (let i = 0; i < queue.length; i++) {
-          const t = queue[i];
-          // finished work does not move, and nothing waits longer because of it
-          if (seen.has(t.id) || t.status === 'completed' || t.status === 'cancelled') continue;
-          seen.add(t.id);
-          // a phase rolls up from its tasks and is never moved itself, but tasks linked after it follow it
-          if (!t.isSummary) { refOf.set(t.id, `T${movable.length + 1}`); movable.push(t); }
-          for (const dep of dependentsOf.get(t.id) ?? []) queue.push(dep);
-        }
+        // Short refs stand in for the long task ids, which cost output room on every row.
+        const refOf = new Map<string, string>(movable.map((t, i) => [t.id, `T${i + 1}`]));
         const taskOfRef = new Map<string, Task>(movable.map(t => [refOf.get(t.id)!, t]));
         const fixed: Task[] = [];
         for (const t of movable) {
