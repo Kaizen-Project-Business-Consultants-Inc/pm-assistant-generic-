@@ -8,6 +8,12 @@
 const { chromium } = require('@playwright/test');
 const fs = require('fs');
 
+// Node gives each of the site's addresses 250 ms to connect before trying the next: too little
+// on this laptop's network, where the upload check's fetch ended in "fetch failed" on a healthy
+// site (release of 2026-12-17). Same
+// effect as NODE_OPTIONS=--network-family-autoselection-attempt-timeout=5000, for every caller.
+require('net').setDefaultAutoSelectFamilyAttemptTimeout(5000);
+
 (async () => {
   const cred = JSON.parse(fs.readFileSync(process.env.SMOKE_CREDENTIALS, 'utf8'));
   const failures = [];
@@ -48,9 +54,10 @@ const fs = require('fs');
   // login to a project that doesn't exist, so the app refuses it and nothing is stored.
   const upload = await fetch(`${cred.site}/api/v1/projects/00000000-0000-0000-0000-000000000000/documents`, {
     method: 'POST', headers: { 'Content-Type': 'application/octet-stream' }, body: Buffer.alloc(2 * 1024 * 1024),
+    signal: AbortSignal.timeout(30000), // a stalled connection must not hang the release
   });
   if (upload.status === 413) failures.push('uploads: the web server refuses a 2 MB file (413) — set client_max_body_size in nginx');
 
   if (failures.length) { console.log('SMOKE FAILED\n' + failures.join('\n')); process.exit(1); }
   console.log(`SMOKE OK — dashboard, project "${list[0]?.name}", schedule, notifications, 2 MB upload passes the web server; no server errors`);
-})().catch((e) => { console.log('SMOKE FAILED', e.message); process.exit(1); });
+})().catch((e) => { console.log('SMOKE FAILED', e.message, e.cause?.code ?? e.cause?.message ?? ''); process.exit(1); });
